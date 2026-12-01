@@ -1,1 +1,8 @@
 Django
+Pillow
+requests
+python-dotenv
+gunicorn
+whitenoise
+dj-database-url
+psycopg[binary]
