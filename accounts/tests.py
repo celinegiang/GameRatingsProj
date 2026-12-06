@@ -6,7 +6,8 @@ from django.test import TestCase
 from django.urls import reverse
 from PIL import Image
 
-from .models import Follow, Profile, StoredFile
+from .models import Follow, Profile, StoredFile, Block, ChatMessage, ChatRoom, MessageReport, Notification
+
 
 
 class FollowAndProfileTests(TestCase):
@@ -60,3 +61,71 @@ class ProfilePictureStorageTests(TestCase):
         response = self.client.get(user.profile.__class__.objects.get(user=user).image.url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "image/jpeg")
+
+
+User = get_user_model()
+
+class MessagingBlockNotificationTests(TestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user(username="alice", password="password123")
+        self.bob = User.objects.create_user(username="bob", password="password123")
+        self.charlie = User.objects.create_user(username="charlie", password="password123")
+
+    def test_start_dm_and_send_message_creates_notification(self):
+        self.client.login(username="alice", password="password123")
+        resp = self.client.get(reverse("start_dm", args=["bob"]))
+        room = ChatRoom.objects.get(is_group=False)
+        self.assertRedirects(resp, reverse("chat_room", args=[room.id]))
+
+        self.client.post(reverse("chat_room", args=[room.id]), {"body": "Hey Bob!"})
+        self.assertEqual(ChatMessage.objects.filter(room=room).count(), 1)
+        self.assertTrue(
+            Notification.objects.filter(recipient=self.bob, actor=self.alice, is_read=False).exists()
+        )
+
+    def test_create_group_chat(self):
+        self.client.login(username="alice", password="password123")
+        resp = self.client.post(
+            reverse("create_group"),
+            {"name": "Co-op Squad", "members": [self.bob.id, self.charlie.id]},
+        )
+        room = ChatRoom.objects.get(name="Co-op Squad", is_group=True)
+        self.assertRedirects(resp, reverse("chat_room", args=[room.id]))
+        self.assertEqual(room.participants.count(), 3)
+
+    def test_report_message(self):
+        room = ChatRoom.objects.create(is_group=False)
+        room.participants.add(self.alice, self.bob)
+        msg = ChatMessage.objects.create(room=room, sender=self.bob, body="Spam link")
+
+        self.client.login(username="alice", password="password123")
+        self.client.post(reverse("report_message", args=[msg.id]), {"reason": "spam"})
+        self.assertTrue(MessageReport.objects.filter(message=msg, reporter=self.alice).exists())
+
+    def test_block_user_removes_follows_and_blocks_dm(self):
+        Follow.objects.create(follower=self.alice, following=self.bob)
+        Follow.objects.create(follower=self.bob, following=self.alice)
+
+        self.client.login(username="alice", password="password123")
+        self.client.post(reverse("toggle_block", args=["bob"]))
+
+        self.assertTrue(Block.objects.filter(blocker=self.alice, blocked=self.bob).exists())
+        self.assertFalse(Follow.objects.filter(follower=self.alice, following=self.bob).exists())
+        self.assertFalse(Follow.objects.filter(follower=self.bob, following=self.alice).exists())
+
+        # Attempting to DM a blocked user redirects away without creating a room
+        self.client.get(reverse("start_dm", args=["bob"]))
+        self.assertEqual(ChatRoom.objects.count(), 0)
+
+    def test_notifications_page_marks_read(self):
+        Notification.objects.create(
+            recipient=self.alice,
+            actor=self.bob,
+            text="@bob started following you.",
+            link="/users/bob/",
+        )
+        self.client.login(username="alice", password="password123")
+        resp = self.client.get(reverse("notifications"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Notification.objects.filter(recipient=self.alice, is_read=False).exists())
+

@@ -15,6 +15,14 @@ class Profile(models.Model):
         null=True,
     )
 
+    fav_game_1 = models.ForeignKey("games.Game", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    fav_game_2 = models.ForeignKey("games.Game", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    fav_game_3 = models.ForeignKey("games.Game", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    fav_game_4 = models.ForeignKey("games.Game", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    def favorite_games(self):
+        return [g for g in (self.fav_game_1, self.fav_game_2, self.fav_game_3, self.fav_game_4) if g is not None]
+
     def __str__(self):
         return self.user.username
 
