@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from django.views.static import serve
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib import messages
-from .models import ChatMessage, ChatRoom, Follow, Profile, StoredFile
+from .models import ChatMessage, ChatRoom, Follow, MessageReport, Profile, StoredFile
 from games import services as game_services
 from games.models import Rating, Review
 from django.contrib.auth.decorators import login_required
