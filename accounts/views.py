@@ -15,6 +15,7 @@ from games import services as game_services
 from games.models import Rating, Review
 from django.contrib.auth.decorators import login_required
 from .forms import UserUpdateForm, ProfileUpdateForm
+from accounts.models import Notification
 
 
 def register(request):
@@ -146,7 +147,13 @@ def toggle_follow(request, username):
             messages.success(request, f"You unfollowed {person.username}.")
         else:
             Follow.objects.create(follower=request.user, following=person)
+            Notification.objects.create(
+                recipient=person,
+                actor=request.user,
+                text=f"@{request.user.username} started following you.",
+                link=f"/users/{request.user.username}/",)
             if Follow.objects.filter(follower=person, following=request.user).exists():
+                link=f"/users/{request.user.username}/",
                 messages.success(request, f"You and {person.username} are now friends!")
             else:
                 messages.success(request, f"You are now following {person.username}.")
@@ -188,6 +195,12 @@ def chat_room(request, room_id):
         if body:
             ChatMessage.objects.create(room=room, sender=request.user, body=body)
             room.save()
+            for member in room.participants.exclude(id=request.user.id):
+                Notification.objects.create(
+                    recipient=member,
+                    actor=request.user,
+                    text=f"@{request.user.username} sent a message: {body[:40]}",
+                    link=f"/messages/room/{room.id}/",)
         return redirect("chat_room", room_id=room.id)
     return render(request, "users/chat_room.html", {"room": room})
 
@@ -211,3 +224,10 @@ def report_message(request, message_id):
         messages.info(request, "You already reported this message.")
 
     return redirect("chat_room", room_id=msg.room.id)
+
+@login_required
+def notifications_list(request):
+    notes = list(request.user.notifications.all()[:30])
+    request.user.notifications.filter(is_read=False).update(is_read=True)
+    return render(request, "users/notifications.html", {"notifications": notes})
+

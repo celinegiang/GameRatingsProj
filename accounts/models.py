@@ -80,3 +80,17 @@ class MessageReport(models.Model):
 
     def __str__(self):
         return f"{self.reporter} reported message #{self.message.id} ({self.reason})"
+
+class Notification(models.Model):
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
+    actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sent_notifications")
+    text = models.CharField(max_length=255)
+    link = models.CharField(max_length=255)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"To {self.recipient}: {self.text}"

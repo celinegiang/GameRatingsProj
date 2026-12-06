@@ -38,6 +38,7 @@
                 <li><a href="{% url 'home' %}" {% if name == 'home' %}class="active" aria-current="page"{% endif %}>Home</a></li>
                 {% if user.is_authenticated %}<li><a href="{% url 'feed' %}" {% if name == 'feed' %}class="active" aria-current="page"{% endif %}>Feed</a></li>{% endif %}
                 {% if user.is_authenticated %}<li><a href="{% url 'inbox' %}" {% if name == 'inbox' or name == 'chat_room' %}class="active" aria-current="page"{% endif %}>Messages</a></li>{% endif %}
+                {% if user.is_authenticated %}<li><a href="{% url 'notifications' %}" {% if name == 'notifications' %}class="active" aria-current="page"{% endif %}>Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</a></li>{% endif %}
                 <li><a href="{% url 'game_list' %}" {% if name == 'game_list' or name == 'game_detail' %}class="active" aria-current="page"{% endif %}>Games</a></li>
                 <li><a href="{% url 'about' %}" {% if name == 'about' %}class="active" aria-current="page"{% endif %}>About</a></li>
                 {% if user.is_authenticated %}

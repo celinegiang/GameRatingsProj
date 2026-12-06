@@ -11,4 +11,5 @@ path("messages/dm/<str:username>/", views.start_dm, name="start_dm"),
 path("messages/room/<int:room_id>/", views.chat_room, name="chat_room"),
 path("messages/new-group/", views.create_group, name="create_group"),
 path("messages/report/<int:message_id>/", views.report_message, name="report_message"),
+path("notifications/", views.notifications_list, name="notifications"),
 ]

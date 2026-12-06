@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 from django.db.models import Count, F
 from django.shortcuts import get_object_or_404, redirect, render
 from .models import Review, ReviewReport
+from accounts.models import Notification
 
 from . import services
 from .forms import RatingForm
@@ -152,6 +153,13 @@ def reply_to_review(request, pk):
     review = get_object_or_404(Review, pk=pk)
     try:
         services.add_reply(request.user, review, request.POST.get("body", ""))
+        if review.user != request.user:
+            Notification.objects.create(
+                recipient=review.user,
+                actor=request.user,
+                text=f"@{request.user.username} replied to your review on {review.game.title}.",
+                link=f"/games/{review.game.pk}/#review-{review.pk}",
+            )
     except ValueError:
         messages.error(request, "Your reply was empty.")
     return _back(request, f"{review.game.get_absolute_url()}#review-{review.pk}")
