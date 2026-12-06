@@ -44,7 +44,8 @@ def recent_reviews(limit=10):
 
 def with_review_stats(reviews, user=None):
     """Add .likes, .dislikes, .reply_count and .my_reaction (1, -1 or None) to a Review queryset,
-    and preload each review's replies with their authors."""
+    and preload each review's replies with their authors. Reviews and replies from users
+    the viewer has blocked (or who blocked the viewer) are left out."""
     from accounts.models import Block
     hidden_ids = Block.hidden_user_ids(user)
     replies_qs = ReviewReply.objects.select_related("user__profile")
@@ -55,10 +56,8 @@ def with_review_stats(reviews, user=None):
     reviews = reviews.select_related("user__profile", "game", "rating").annotate(
         likes=Count("reactions", filter=Q(reactions__value=ReviewReaction.LIKE), distinct=True),
         dislikes=Count("reactions", filter=Q(reactions__value=ReviewReaction.DISLIKE), distinct=True),
-        reply_count=Count("replies", distinct=True),
-    ).prefetch_related(
-        Prefetch("replies", queryset=ReviewReply.objects.select_related("user__profile"))
-    )
+        reply_count=Count("replies", filter=~Q(replies__user_id__in=hidden_ids), distinct=True),
+    ).prefetch_related(Prefetch("replies", queryset=replies_qs))
     if user is not None and user.is_authenticated:
         mine = ReviewReaction.objects.filter(review=OuterRef("pk"), user=user).values("value")[:1]
         reviews = reviews.annotate(my_reaction=Subquery(mine))

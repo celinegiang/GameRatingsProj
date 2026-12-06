@@ -52,11 +52,21 @@ class StoredFile(models.Model):
     content_type = models.CharField(max_length=100, default="application/octet-stream")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def __str__(self):
+        return self.name
+
+
 class ChatRoom(models.Model):
     name = models.CharField(max_length=100, blank=True)  # Blank for 1-on-1 DMs
     is_group = models.BooleanField(default=False)
     participants = models.ManyToManyField(User, related_name="chat_rooms")
     updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        if self.is_group:
+            return self.name
+        return "DM: " + ", ".join(u.username for u in self.participants.all())
+
 
 class ChatMessage(models.Model):
     room = models.ForeignKey(ChatRoom, on_delete=models.CASCADE, related_name="messages")
@@ -64,8 +74,11 @@ class ChatMessage(models.Model):
     body = models.TextField(max_length=2000)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        ordering = ["created_at"]
+
     def __str__(self):
-        return self.name
+        return f"@{self.sender.username}: {self.body[:40]}"
 
 class MessageReport(models.Model):
     REASON_CHOICES = [

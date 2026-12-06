@@ -44,6 +44,9 @@
         {% endfor %}
     </section>
 
+    {% if blocked %}
+    <p class="muted">You can't send messages in this chat because one of you has blocked the other.</p>
+    {% else %}
     <section class="panel">
         <form method="post" style="display:flex; gap:10px;">
             {% csrf_token %}
@@ -51,4 +54,5 @@
             <button type="submit" class="btn">Send</button>
         </form>
     </section>
+    {% endif %}
 {% endblock %}

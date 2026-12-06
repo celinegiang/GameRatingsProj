@@ -1,7 +1,5 @@
 # Create your views here.
 
-from importlib.resources import path
-
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import Http404, HttpResponse
@@ -10,13 +8,11 @@ from django.views.decorators.http import require_POST
 from django.views.static import serve
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib import messages
-from .models import ChatMessage, ChatRoom, Follow, MessageReport, Profile, StoredFile
+from .models import Block, ChatMessage, ChatRoom, Follow, MessageReport, Notification, Profile, StoredFile
 from games import services as game_services
 from games.models import Rating, Review
 from django.contrib.auth.decorators import login_required
 from .forms import UserUpdateForm, ProfileUpdateForm
-from accounts.models import Notification
-from .models import Block, ChatMessage, ChatRoom, Follow, MessageReport, Notification, Profile, StoredFile
 
 
 def register(request):
@@ -160,7 +156,6 @@ def toggle_follow(request, username):
                 text=f"@{request.user.username} started following you.",
                 link=f"/users/{request.user.username}/",)
             if Follow.objects.filter(follower=person, following=request.user).exists():
-                link=f"/users/{request.user.username}/",
                 messages.success(request, f"You and {person.username} are now friends!")
             else:
                 messages.success(request, f"You are now following {person.username}.")
@@ -187,22 +182,29 @@ def start_dm(request, username):
 
 @login_required
 def create_group(request):
-    other_users = User.objects.exclude(id=request.user.id)
+    other_users = User.objects.exclude(id=request.user.id).exclude(
+        id__in=Block.hidden_user_ids(request.user)
+    ).order_by("username")
     if request.method == "POST":
-        name = request.POST.get("name", "").strip()
-        member_ids = request.POST.getlist("members")
-        if name and member_ids:
+        name = request.POST.get("name", "").strip()[:100]
+        members = list(other_users.filter(id__in=request.POST.getlist("members")))
+        if name and members:
             room = ChatRoom.objects.create(name=name, is_group=True)
-            room.participants.add(request.user, *member_ids)
+            room.participants.add(request.user, *members)
             return redirect("chat_room", room_id=room.id)
+        messages.error(request, "Give the group a name and pick at least one member.")
     return render(request, "users/create_group.html", {"other_users": other_users})
 
 @login_required
 def chat_room(request, room_id):
     room = get_object_or_404(ChatRoom, id=room_id, participants=request.user)
+    others = room.participants.exclude(id=request.user.id)
+    blocked = not room.is_group and others.filter(id__in=Block.hidden_user_ids(request.user)).exists()
     if request.method == "POST":
-        body = request.POST.get("body", "").strip()
-        if body:
+        body = request.POST.get("body", "").strip()[:2000]
+        if blocked:
+            messages.error(request, "You cannot message this user.")
+        elif body:
             ChatMessage.objects.create(room=room, sender=request.user, body=body)
             room.save()
             for member in room.participants.exclude(id=request.user.id):
@@ -212,7 +214,7 @@ def chat_room(request, room_id):
                     text=f"@{request.user.username} sent a message: {body[:40]}",
                     link=f"/messages/room/{room.id}/",)
         return redirect("chat_room", room_id=room.id)
-    return render(request, "users/chat_room.html", {"room": room})
+    return render(request, "users/chat_room.html", {"room": room, "blocked": blocked})
 
 @login_required
 @require_POST
@@ -223,6 +225,8 @@ def report_message(request, message_id):
         return redirect("chat_room", room_id=msg.room.id)
 
     reason = request.POST.get("reason", "rude")
+    if reason not in dict(MessageReport.REASON_CHOICES):
+        reason = "other"
     _, created = MessageReport.objects.get_or_create(
         message=msg,
         reporter=request.user,
@@ -240,6 +244,7 @@ def notifications_list(request):
     notes = list(request.user.notifications.all()[:30])
     request.user.notifications.filter(is_read=False).update(is_read=True)
     return render(request, "users/notifications.html", {"notifications": notes})
+
 @login_required
 @require_POST
 def toggle_block(request, username):

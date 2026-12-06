@@ -6,7 +6,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.db.models import Count, F
 from django.shortcuts import get_object_or_404, redirect, render
-from .models import Review, ReviewReport
+from .models import ReviewReport
 from accounts.models import Notification
 
 from . import services
@@ -130,7 +130,7 @@ def game_detail(request, pk):
 
 def _back(request, fallback):
     """Return to the page the form was on, if it is a page on this site."""
-    target = request.POST.get("next", "")
+    target = request.POST.get("next", "") or request.META.get("HTTP_REFERER", "")
     if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
         return redirect(target)
     return redirect(fallback)
@@ -211,10 +211,12 @@ def report_review(request, pk):
     review = get_object_or_404(Review, pk=pk)
     if review.user == request.user:
         messages.error(request, "You cannot report your own review.")
-        return redirect(request.META.get("HTTP_REFERER", "home"))
+        return _back(request, review.game.get_absolute_url())
 
     reason = request.POST.get("reason", "rude")
-    details = request.POST.get("details", "").strip()
+    if reason not in dict(ReviewReport.REASON_CHOICES):
+        reason = "other"
+    details = request.POST.get("details", "").strip()[:300]
 
     _, created = ReviewReport.objects.get_or_create(
         review=review,
@@ -226,7 +228,7 @@ def report_review(request, pk):
     else:
         messages.info(request, "You have already reported this review.")
 
-    return redirect(request.META.get("HTTP_REFERER", "home"))
+    return _back(request, review.game.get_absolute_url())
 
 @login_required
 @require_POST
@@ -234,9 +236,9 @@ def delete_review(request, pk):
     review = get_object_or_404(Review, pk=pk)
     if review.user != request.user and not request.user.is_staff:
         messages.error(request, "You do not have permission to delete this review.")
-        return redirect(request.META.get("HTTP_REFERER", "home"))
+        return _back(request, review.game.get_absolute_url())
 
-    game_pk = review.game.pk
+    game_url = review.game.get_absolute_url()
     review.delete()
     messages.success(request, "Review deleted.")
-    return redirect(request.META.get("HTTP_REFERER", f"/games/{game_pk}/"))
+    return _back(request, game_url)

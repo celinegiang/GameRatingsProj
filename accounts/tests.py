@@ -129,3 +129,82 @@ class MessagingBlockNotificationTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(Notification.objects.filter(recipient=self.alice, is_read=False).exists())
 
+
+
+class ReviewFixesTests(TestCase):
+    """Checks for the fixes made while reviewing the messaging, report and block features."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_superuser("admin", "admin@example.com", "pass-Word-123")
+        self.alice = User.objects.create_user("alice", password="pass-Word-123")
+        self.bob = User.objects.create_user("bob", password="pass-Word-123")
+
+    def test_admin_pages_for_reports_and_messages_load(self):
+        from .models import ChatMessage, ChatRoom, MessageReport
+
+        room = ChatRoom.objects.create()
+        room.participants.add(self.alice, self.bob)
+        message = ChatMessage.objects.create(room=room, sender=self.bob, body="hi")
+        MessageReport.objects.create(message=message, reporter=self.alice, reason="spam")
+        StoredFile.objects.create(name="profile_pics/a.jpg", content=b"x")
+        self.client.force_login(self.admin)
+        for url in [
+            "/admin/accounts/messagereport/",
+            "/admin/accounts/chatmessage/",
+            "/admin/accounts/chatroom/",
+            "/admin/accounts/storedfile/",
+            "/admin/accounts/notification/",
+            "/admin/games/reviewreport/",
+        ]:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_admin_can_delete_reported_messages(self):
+        from .models import ChatMessage, ChatRoom, MessageReport
+
+        room = ChatRoom.objects.create()
+        room.participants.add(self.alice, self.bob)
+        message = ChatMessage.objects.create(room=room, sender=self.bob, body="spam spam")
+        report = MessageReport.objects.create(message=message, reporter=self.alice, reason="spam")
+        self.client.force_login(self.admin)
+        self.client.post(
+            "/admin/accounts/messagereport/",
+            {"action": "delete_reported_messages", "_selected_action": [report.pk]},
+        )
+        self.assertFalse(ChatMessage.objects.filter(pk=message.pk).exists())
+
+    def test_blocked_user_cannot_keep_messaging_in_old_dm(self):
+        from .models import Block, ChatMessage
+
+        self.client.force_login(self.alice)
+        room_url = self.client.get(reverse("start_dm", args=["bob"]))["Location"]
+        Block.objects.create(blocker=self.bob, blocked=self.alice)
+        self.client.post(room_url, {"body": "are you there?"})
+        self.assertFalse(ChatMessage.objects.exists())
+
+    def test_group_needs_name_and_members(self):
+        from .models import ChatRoom
+
+        self.client.force_login(self.alice)
+        self.client.post(reverse("create_group"), {"name": "", "members": [self.bob.pk]})
+        self.assertFalse(ChatRoom.objects.exists())
+        self.client.post(reverse("create_group"), {"name": "Co-op night", "members": [self.bob.pk]})
+        self.assertEqual(set(ChatRoom.objects.get().participants.all()), {self.alice, self.bob})
+
+    def test_pages_get_notification_count_and_hidden_users(self):
+        from .models import Block
+
+        Block.objects.create(blocker=self.alice, blocked=self.bob)
+        self.client.force_login(self.alice)
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.context["unread_count"], 0)
+        self.assertEqual(response.context["hidden_user_ids"], [self.bob.pk])
+
+    def test_windows_style_picture_names_use_forward_slashes(self):
+        from .storage import DatabaseStorage
+        from django.core.files.base import ContentFile
+
+        storage = DatabaseStorage()
+        name = storage.save("profile_pics\\me.png", ContentFile(b"not really an image"))
+        self.assertEqual(name, "profile_pics/me.png")
+        self.assertEqual(storage.url("profile_pics\\me.png"), "/media/profile_pics/me.png")

@@ -11,6 +11,8 @@ from accounts.models import Block, Notification
 from . import services
 from .models import Game, Review, ReviewReply, ReviewReport
 
+User = get_user_model()
+
 FAKE_PAGE = {
     "next": None,
     "results": [
@@ -250,6 +252,7 @@ class ReviewModerationAndBlockFilterTests(TestCase):
         visible_reviews = list(services.with_review_stats(Review.objects.all(), self.alice))
         self.assertEqual(visible_reviews, [alice_review])
         self.assertEqual(visible_reviews[0].reply_count, 0)
+        self.assertEqual(list(visible_reviews[0].replies.all()), [])
 
     def test_author_can_delete_own_review(self):
         self.client.login(username="bob", password="password123")

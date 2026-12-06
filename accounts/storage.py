@@ -41,6 +41,7 @@ class DatabaseStorage(Storage):
         return ContentFile(bytes(stored.content), name=name)
 
     def _save(self, name, content):
+        name = name.replace("\\", "/")
         content.seek(0)
         data = shrink_image(content.read())
         content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
@@ -60,4 +61,4 @@ class DatabaseStorage(Storage):
         return len(stored.content) if stored else 0
 
     def url(self, name):
-        return f"/media/{name}"
+        return "/media/" + name.replace("\\", "/")
