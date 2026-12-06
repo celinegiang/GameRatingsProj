@@ -1,5 +1,7 @@
 # Create your views here.
 
+from importlib.resources import path
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import Http404, HttpResponse
@@ -90,7 +92,8 @@ def profile(request):
 
 def media_file(request, path):
     """Serve an uploaded file from the database, or from the media folder for older files."""
-    stored = StoredFile.objects.filter(name=path).first()
+    normalized_path = path.replace("\\", "/")
+    stored = StoredFile.objects.filter(name__in=[path, normalized_path, path.replace("/", "\\")]).first()   
     if stored:
         response = HttpResponse(bytes(stored.content), content_type=stored.content_type)
         response["Cache-Control"] = "public, max-age=86400"

@@ -10,8 +10,9 @@ class Profile(models.Model):
     bio = models.TextField(blank=True)
 
     image = models.ImageField(
-        default='default.jpg',
-        upload_to='profile_pics'
+        upload_to='profile_pics',
+        blank=True,
+        null=True,
     )
 
     def __str__(self):
