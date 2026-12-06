@@ -1,47 +1,36 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Profile</title>
-</head>
-<body>
+{% extends "base.html" %}
 
-<h1>My Profile</h1>
+{% block title %}My profile{% endblock %}
+{% block wrapper_class %}page-narrow{% endblock %}
 
-<img src="{{ user.profile.image.url }}"
-     alt="Profile Picture"
-     width="150">
+{% block content %}
+    <section class="panel profile-head">
+        {% include "partials/avatar.html" with person=user size="avatar-lg" %}
+        <div>
+            <h1 class="page-title">{{ user.username }}</h1>
+            {% if user.email %}<p class="muted">{{ user.email }}</p>{% endif %}
+            <p>{% if user.profile.bio %}{{ user.profile.bio }}{% else %}<span class="muted">No bio added yet.</span>{% endif %}</p>
+        </div>
+    </section>
 
-<p>
-    <strong>Username:</strong>
-    {{ user.username }}
-</p>
+    <section class="panel">
+        <h2 class="section-heading">Edit profile</h2>
+        <form method="post" enctype="multipart/form-data" class="form-stack">
+            {% csrf_token %}
+            {{ u_form.as_p }}
+            {{ p_form.as_p }}
+            <button type="submit" class="btn">Save changes</button>
+        </form>
+    </section>
 
-<p>
-    <strong>Email:</strong>
-    {{ user.email }}
-</p>
-
-<p>
-    <strong>Bio:</strong>
-    {{ user.profile.bio }}
-</p>
-
-<hr>
-
-<form method="POST"
-      enctype="multipart/form-data">
-
-    {% csrf_token %}
-
-    {{ u_form.as_p }}
-
-    {{ p_form.as_p }}
-
-    <button type="submit">
-        Save Changes
-    </button>
-
-</form>
-
-</body>
-</html>
+    <section>
+        <h2 class="section-heading">My reviews</h2>
+        <div class="comments-list">
+            {% for review in user.reviews.all %}
+                {% include "partials/review_card.html" with show_game=True %}
+            {% empty %}
+                <p class="muted">You haven't reviewed any games yet. <a class="text-link" href="{% url 'game_list' %}">Find one to rate</a>.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

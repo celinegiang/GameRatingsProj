@@ -1,16 +1,29 @@
 from django.contrib.auth.views import redirect_to_login
+from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 
 from . import services
 from .forms import RatingForm
 from .models import Game, Genre, Platform
-from .models import Game, Genre, Platform
 
 def home(request):
-    """Homepage: the most recent reviews."""
+    """Homepage: popular games and the most recent reviews."""
+    popular_games = services.with_rating_stats(
+        Game.objects.prefetch_related("genres")
+    ).order_by(F("num_ratings").desc(), F("avg_rating").desc(nulls_last=True), "title")[:6]
     return render(
-        request, "home.html", {"recent_reviews": services.recent_reviews(10)}
+        request,
+        "home.html",
+        {
+            "popular_games": popular_games,
+            "recent_reviews": services.recent_reviews(6),
+        },
     )
+
+
+def about(request):
+    """About page with the team."""
+    return render(request, "about.html")
 
 def game_list(request):
     q = request.GET.get("q", "").strip()

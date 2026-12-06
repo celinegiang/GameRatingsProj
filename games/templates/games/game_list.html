@@ -1,60 +1,50 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Games</title>
-</head>
-<body>
-  <h1>Games</h1>
+{% extends "base.html" %}
 
-    <form method="get">
-    <input type="search" name="q" placeholder="Search by title" value="{{ q }}">
+{% block title %}Games{% endblock %}
 
-    <select name="genre">
-      <option value="">All genres</option>
-      {% for g in genres %}
-        <option value="{{ g.name }}" {% if g.name == genre %}selected{% endif %}>{{ g.name }}</option>
-      {% endfor %}
-    </select>
+{% block content %}
+    <section>
+        <h1 class="page-title">Games</h1>
+        <p class="muted">Search the catalog, then open a game to rate and review it.</p>
+    </section>
 
-    <select name="platform">
-      <option value="">All platforms</option>
-      {% for p in platforms %}
-        <option value="{{ p.name }}" {% if p.name == platform %}selected{% endif %}>{{ p.name }}</option>
-      {% endfor %}
-    </select>
+    <form method="get" class="panel filter-bar" role="search">
+        <label class="sr-only" for="q">Search by title</label>
+        <input type="search" id="q" name="q" placeholder="Search by title" value="{{ q }}">
 
-    <select name="year">
-      <option value="">Any year</option>
-      {% for y in years %}
-        <option value="{{ y }}" {% if y|stringformat:"s" == year %}selected{% endif %}>{{ y }}</option>
-      {% endfor %}
-    </select>
+        <select name="genre" aria-label="Genre">
+            <option value="">All genres</option>
+            {% for g in genres %}
+                <option value="{{ g.name }}" {% if g.name == genre %}selected{% endif %}>{{ g.name }}</option>
+            {% endfor %}
+        </select>
 
-    <button type="submit">Apply</button>
-    <a href="{% url 'game_list' %}">Clear</a>
-  </form>
+        <select name="platform" aria-label="Platform">
+            <option value="">All platforms</option>
+            {% for p in platforms %}
+                <option value="{{ p.name }}" {% if p.name == platform %}selected{% endif %}>{{ p.name }}</option>
+            {% endfor %}
+        </select>
 
-  <p>{{ games|length }} game{{ games|length|pluralize }} found</p>
+        <select name="year" aria-label="Release year">
+            <option value="">Any year</option>
+            {% for y in years %}
+                <option value="{{ y }}" {% if y|stringformat:"s" == year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
 
-  <ul>
-    {% for game in games %}
-      <li>
-        <a href="{% url 'game_detail' game.pk %}"><strong>{{ game.title }}</strong></a>
-        {% if game.release_year %}({{ game.release_year }}){% endif %}
-        {% if game.developer %}- {{ game.developer }}{% endif %}
-        <br>
-        {% for genre in game.genres.all %}{{ genre.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
-        <br>
-        {% if game.avg_rating %}
-          &#9733; {{ game.avg_rating|floatformat:1 }} / 5 ({{ game.num_ratings }} rating{{ game.num_ratings|pluralize }})
-        {% else %}
-          No ratings yet
-        {% endif %}
-      </li>
-    {% empty %}
-      <li>No games match your search.</li>
-    {% endfor %}
-  </ul>
-</body>
-</html>
+        <button type="submit" class="btn">Apply</button>
+        <a class="text-link" href="{% url 'game_list' %}">Clear</a>
+    </form>
+
+    <section>
+        <p class="muted" style="margin-bottom:16px">{{ games|length }} game{{ games|length|pluralize }} found</p>
+        <div class="games-grid">
+            {% for game in games %}
+                {% include "partials/game_card.html" %}
+            {% empty %}
+                <p class="muted">No games match your search.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

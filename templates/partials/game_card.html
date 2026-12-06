@@ -1,0 +1,15 @@
+<a class="card game-card" href="{% url 'game_detail' game.pk %}">
+    <div class="game-cover{% if forloop.counter|divisibleby:3 %} alt-2{% elif forloop.counter|divisibleby:2 %} alt-1{% endif %}">
+        {% if game.cover_url %}<img src="{{ game.cover_url }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ game.title|first }}</span>{% endif %}
+    </div>
+    <div class="game-info">
+        <h3 class="game-title">{{ game.title }}</h3>
+        <p class="game-meta">{% if game.release_year %}{{ game.release_year }}{% endif %}{% if game.developer %}{% if game.release_year %} &middot; {% endif %}{{ game.developer }}{% endif %}</p>
+        <div class="tags">{% for genre in game.genres.all|slice:":3" %}<span class="tag">{{ genre.name }}</span>{% endfor %}</div>
+        {% if game.avg_rating %}
+            <p class="stars">&#9733; {{ game.avg_rating|floatformat:1 }} <span class="game-meta">({{ game.num_ratings }} rating{{ game.num_ratings|pluralize }})</span></p>
+        {% else %}
+            <p class="no-rating">No ratings yet</p>
+        {% endif %}
+    </div>
+</a>

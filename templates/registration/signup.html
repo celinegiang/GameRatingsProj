@@ -1,13 +1,15 @@
-<!DOCTYPE html>
-<html>
-<head><title>Sign Up</title></head>
-<body>
-    <h2>Create Your Game Account</h2>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Register Account</button>
-    </form>
-    <p>Already have an account? <a href="{% url 'login' %}">Log In Here</a></p>
-</body>
-</html>
+{% extends "base.html" %}
+
+{% block title %}Sign up{% endblock %}
+
+{% block content %}
+    <section class="panel auth-card">
+        <h1 class="page-title">Create your account</h1>
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn">Sign up</button>
+        </form>
+        <p class="auth-switch">Already have an account? <a class="text-link" href="{% url 'login' %}">Log in</a></p>
+    </section>
+{% endblock %}

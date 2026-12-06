@@ -1,0 +1,72 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gaming Diary{% endblock %} - Gaming Diary</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+<body>
+    {% with name=request.resolver_match.url_name %}
+    <nav class="site-nav" aria-label="Main">
+        <div class="nav-inner">
+            <a class="nav-brand" href="{% url 'home' %}">
+                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                    <rect x="4" y="12" width="40" height="24" rx="12" fill="url(#navGrad)"/>
+                    <path d="M16 20V28M12 24H20" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+                    <circle cx="33" cy="21" r="2.2" fill="#ffffff"/>
+                    <circle cx="37" cy="25" r="2.2" fill="#ffffff"/>
+                    <circle cx="29" cy="25" r="2.2" fill="#ffffff"/>
+                    <circle cx="33" cy="29" r="2.2" fill="#ffffff"/>
+                    <defs>
+                        <linearGradient id="navGrad" x1="4" y1="12" x2="44" y2="36" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#2563eb"/>
+                            <stop offset="1" stop-color="#7c3aed"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                Gaming Diary
+            </a>
+            <ul class="nav-links">
+                <li><a href="{% url 'home' %}" {% if name == 'home' %}class="active" aria-current="page"{% endif %}>Home</a></li>
+                <li><a href="{% url 'game_list' %}" {% if name == 'game_list' or name == 'game_detail' %}class="active" aria-current="page"{% endif %}>Games</a></li>
+                <li><a href="{% url 'about' %}" {% if name == 'about' %}class="active" aria-current="page"{% endif %}>About</a></li>
+                {% if user.is_authenticated %}
+                    <li><a href="{% url 'profile' %}" {% if name == 'profile' %}class="active" aria-current="page"{% endif %}>{{ user.username }}</a></li>
+                    <li>
+                        <form action="{% url 'logout' %}" method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="nav-ghost">Log out</button>
+                        </form>
+                    </li>
+                {% else %}
+                    <li><a href="{% url 'login' %}" class="nav-ghost">Log in</a></li>
+                    <li><a href="{% url 'signup' %}" class="nav-cta">Sign up</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+    {% endwith %}
+
+    <main class="page-wrapper {% block wrapper_class %}{% endblock %}">
+        {% if messages %}
+            <ul class="messages">
+                {% for message in messages %}
+                    <li class="message {{ message.tags }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <p>Gaming Diary &middot; CSCI 3340 final project &middot; Game data from <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
