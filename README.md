@@ -162,8 +162,8 @@ Initiative: Gaming Diary, a Letterboxd for video games
 | C3 | As a visitor, I want to see average ratings on the game list and game page, so that I can tell which games are well liked. | 2 | Celine + Stephanie | Done |
 | C4 | As a visitor, I want to see the most recent reviews on the home page, so that I can see what people are talking about. | 2 | Whole team | Done |
 | C5 | As a user, I want a clickable star control for rating, so that rating feels quick and easy. | 4 | Stephanie | Done |
-| C6 | As a user, I want to delete my own rating, review or reply, so that I can remove something I posted by mistake. | 7 | Stephanie | Planned (editing already works by rating again) |
-| C7 | As a user, I want to report a review, so that rude or spam reviews can be removed. | 7 | Stephanie | Planned |
+| C6 | As a user, I want to delete my own rating, review or reply, so that I can remove something I posted by mistake. | 5 | Stephanie | Done (editing already works by rating again) |
+| C7 | As a user, I want to report a review, so that rude or spam reviews can be removed. | 6 | Stephanie | Done |
 
 **Epic D: Front end**
 
