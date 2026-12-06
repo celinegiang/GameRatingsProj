@@ -197,8 +197,8 @@ Initiative: GameRatingsProj, a Letterboxd for video games
 | `/accounts/logout/` | `logout` | Log out (POST) | Backend |
 | `/admin/` | | Admin dashboard for adding and editing data | Database |
 
-Search and filters use URL parameters on `/games/`, for example `/games/?q=hades&genre=RPG&platform=PC&year=2020`:
-`q` (title or text search), `genre`, `platform`, `year`.
+Search, filters and sorting use URL parameters on `/games/`, for example `/games/?q=hades&genre=RPG&platform=PC&year=2020&sort=rating`:
+`q` (title or text search), `genre`, `platform`, `year`, and `sort` (`title`, `-title`, `rating`, `-rating`, `most_rated`, `newest`, `oldest`).
 
 ## How the three parts connect
  
@@ -210,7 +210,7 @@ One Django project (`gamebox`) with two apps (`games` and `accounts`). Everyone 
 - **The rating rules** live in `games/services.py`. To save a rating, call `services.set_rating(user, game, score, review_text)`. To show average ratings, wrap a game queryset in `services.with_rating_stats(games)`, which adds `avg_rating` and `num_ratings`. Please don't re-implement these in views.
 - **Template variables:**
   - `home.html`: `popular_games` (with `avg_rating`, `num_ratings`), `recent_reviews`
-  - `game_list.html`: `games` (each has `avg_rating`, `num_ratings`, `.genres.all`, `.platforms.all`), `genres`, `platforms`, `years`, `q`, `genre`, `platform`, `year`
+  - `game_list.html`: `games` (each has `avg_rating`, `num_ratings`, `.genres.all`, `.platforms.all`), `genres`, `platforms`, `years`, `sort_options`, `q`, `genre`, `platform`, `year`, `sort`
   - `game_detail.html`: `game`, `form`, `user_rating`, `avg_rating`, `num_ratings`, `reviews`
 - **Template locations:** project-wide pages go in `templates/` (`home.html`, `about.html`, `registration/`, `users/`), and catalog pages go in `games/templates/games/`. Every page extends `templates/base.html`, which holds the navigation bar, messages and footer.
 - **Styles:** all pages share `static/css/site.css`. Reusable pieces live in `templates/partials/` (game card, review card, avatar).
@@ -253,9 +253,10 @@ games/
 - **Database models:** wrote the `Genre`, `Platform` and `Game` models, with many-to-many links from games to genres and platforms and unique titles and names.
 - **Migrations:** generated and applied the initial migration that creates the tables.
 - **Admin dashboard:** registered the models so data can be added and edited at `/admin/`.
-- **Seed command:** wrote `python manage.py seed_games`, which loads `games/data/games.json` and is safe to rerun. The catalog currently has 10 games, 13 genres and 5 platforms.
+- **Seed command:** wrote `python manage.py seed_games`, which loads `games/data/games.json` and is safe to rerun. It loads 10 starter games. On Render, `import_games` adds 40 more from the RAWG API with cover images, for 47 games in total.
 - **Game list page:** built `/games/` with a view, URL and template, including title search.
 - **Filters:** added genre, platform and year filters that combine with search, and ignore invalid input instead of crashing.
+- **Sorting:** the game list can be sorted by title (A-Z or Z-A), highest or lowest rating, most ratings, and newest or oldest release.
 
 **Connecting the three parts**
 - **Merged two Django projects into one:** brought the back end's `accounts` app and login/signup templates into the main project, set up the shared template folder, and merged the URL routes.
@@ -293,5 +294,5 @@ The site runs on Render with a Postgres database, so accounts, ratings and revie
 
 ## Planned next steps
 
-- **Database:** sorting (top rated, newest) and pagination, grow the catalog to 40+ games with cover image URLs, polish the admin (columns, filters, search), and more tests for search and filters
+- **Database:** pagination, polish the admin (columns, filters, search), and more tests for search and filters
 - **Back end:** extend rating and review features, user profile pages, and show messages (like "Account created") on the login page

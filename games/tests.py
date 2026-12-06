@@ -55,3 +55,33 @@ class AccountsAndReviewsPersistTests(TestCase):
         self.assertEqual(Rating.objects.get(user=user, game=game).score, 4)
         self.assertEqual(Review.objects.get(user=user, game=game).body, "Great")
         self.assertContains(self.client.get(reverse("home")), "Great")
+
+class GameListSortTests(TestCase):
+    def setUp(self):
+        users = [get_user_model().objects.create_user(f"u{i}", password="x") for i in range(3)]
+        self.alpha = Game.objects.create(title="Alpha", release_year=2010)
+        self.beta = Game.objects.create(title="Beta", release_year=2020)
+        self.gamma = Game.objects.create(title="Gamma")
+        Rating.objects.create(user=users[0], game=self.alpha, score=2)
+        Rating.objects.create(user=users[0], game=self.beta, score=5)
+        Rating.objects.create(user=users[1], game=self.beta, score=4)
+
+    def titles(self, sort):
+        response = self.client.get(reverse("game_list"), {"sort": sort})
+        return [g.title for g in response.context["games"]]
+
+    def test_sorts(self):
+        self.assertEqual(self.titles("title"), ["Alpha", "Beta", "Gamma"])
+        self.assertEqual(self.titles("-title"), ["Gamma", "Beta", "Alpha"])
+        self.assertEqual(self.titles("rating"), ["Beta", "Alpha", "Gamma"])
+        self.assertEqual(self.titles("-rating"), ["Alpha", "Beta", "Gamma"])
+        self.assertEqual(self.titles("most_rated"), ["Beta", "Alpha", "Gamma"])
+        self.assertEqual(self.titles("newest"), ["Beta", "Alpha", "Gamma"])
+        self.assertEqual(self.titles("oldest"), ["Alpha", "Beta", "Gamma"])
+
+    def test_bad_sort_falls_back_to_title(self):
+        self.assertEqual(self.titles("nonsense"), ["Alpha", "Beta", "Gamma"])
+
+    def test_sort_combines_with_search(self):
+        response = self.client.get(reverse("game_list"), {"sort": "-title", "q": "a"})
+        self.assertEqual([g.title for g in response.context["games"]], ["Gamma", "Beta", "Alpha"])

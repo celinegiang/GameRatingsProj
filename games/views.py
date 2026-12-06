@@ -25,11 +25,26 @@ def about(request):
     """About page with the team."""
     return render(request, "about.html")
 
+# Sort choices for the game list: URL value -> (label, ordering)
+SORT_OPTIONS = {
+    "title": ("Title (A-Z)", ["title"]),
+    "-title": ("Title (Z-A)", ["-title"]),
+    "rating": ("Highest rated", [F("avg_rating").desc(nulls_last=True), "-num_ratings", "title"]),
+    "-rating": ("Lowest rated", [F("avg_rating").asc(nulls_last=True), "title"]),
+    "most_rated": ("Most ratings", ["-num_ratings", F("avg_rating").desc(nulls_last=True), "title"]),
+    "newest": ("Newest release", [F("release_year").desc(nulls_last=True), "title"]),
+    "oldest": ("Oldest release", [F("release_year").asc(nulls_last=True), "title"]),
+}
+
+
 def game_list(request):
     q = request.GET.get("q", "").strip()
     genre = request.GET.get("genre", "").strip()
     platform = request.GET.get("platform", "").strip()
     year = request.GET.get("year", "").strip()
+    sort = request.GET.get("sort", "title")
+    if sort not in SORT_OPTIONS:
+        sort = "title"  # ignore junk like ?sort=abc
 
     games = Game.objects.prefetch_related("genres", "platforms")
     if q:
@@ -43,7 +58,7 @@ def game_list(request):
     else:
         year = ""  # ignore junk like ?year=abc
 
-    games = services.with_rating_stats(games)
+    games = services.with_rating_stats(games).order_by(*SORT_OPTIONS[sort][1])
 
     years = (
         Game.objects.exclude(release_year=None)
@@ -61,6 +76,8 @@ def game_list(request):
         "genre": genre,
         "platform": platform,
         "year": year,
+        "sort": sort,
+        "sort_options": [(value, label) for value, (label, _) in SORT_OPTIONS.items()],
     }
     return render(request, "games/game_list.html", context)
 
