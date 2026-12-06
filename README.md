@@ -114,7 +114,7 @@ Initiative: Gaming Diary, a Letterboxd for video games
 ├── Epic C: Ratings and reviews (Celine + Stephanie)
 ├── Epic D: Front end (Katia)
 ├── Epic E: Project and delivery (whole team)
-└── Epic F: Social features (Celine)
+└── Epic F: Social features (Celine + Stephanie)
 ```
 
 **Roles in our stories**
@@ -196,8 +196,9 @@ Initiative: Gaming Diary, a Letterboxd for video games
 | F5 | As a user, I want to like or dislike reviews, so that I can show which reviews I agree with. | 5 | Celine | Done |
 | F6 | As a user, I want to reply to reviews, so that I can talk about a game with other players. | 5 | Celine | Done |
 | F7 | As a visitor, I want to see profile pictures next to reviews and replies, so that I can tell who wrote them at a glance. | 5 | Celine | Done |
-| F8 | As a user, I want notifications when someone follows me or replies to my review, so that I don't miss it. | 7 | Stephanie | Planned |
-| F9 | As a user, I want to block another player, so that I don't see their reviews or replies. | 7 | Stephanie | Planned |
+| F8 | As a user, I want to have option to direct message other players or create groups to chat with others. | 5 | Stephanie | Done
+| F9 | As a user, I want notifications when someone follows me or replies to my review, so that I don't miss it. | 7 | Stephanie | Done |
+| F10 | As a user, I want to block another player, so that I don't see their reviews or replies. | 7 | Stephanie | Planned |
 
 ## How to run it
 
@@ -356,7 +357,7 @@ games/
 - **Templates:** the original login, signup and profile templates.
 
 **Social features**
-- Profile display message feature, supports direct messaging, create groups in messages,
+- Profile display message feature, supports direct messaging, create groups in messages, recieve notification for replies to reviews, groups chats or direct messages, allow users to report others for spam, rude comments, etc, allow users to block others
 
 
 ### Katia: Front end
