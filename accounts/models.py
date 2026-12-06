@@ -58,3 +58,25 @@ class ChatMessage(models.Model):
 
     def __str__(self):
         return self.name
+
+class MessageReport(models.Model):
+    REASON_CHOICES = [
+        ("spam", "Spam"),
+        ("rude", "Rude or abusive remarks"),
+        ("harassment", "Harassment"),
+        ("other", "Other"),
+    ]
+
+    message = models.ForeignKey(ChatMessage, on_delete=models.CASCADE, related_name="reports")
+    reporter = models.ForeignKey(User, on_delete=models.CASCADE, related_name="message_reports")
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["message", "reporter"], name="one_report_per_user_per_message")
+        ]
+
+    def __str__(self):
+        return f"{self.reporter} reported message #{self.message.id} ({self.reason})"

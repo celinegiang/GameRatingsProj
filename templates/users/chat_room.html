@@ -23,6 +23,21 @@
             <div style="align-self:{% if msg.sender == user %}flex-end{% else %}flex-start{% endif %}; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.08);">
                 <small class="muted">@{{ msg.sender.username }}</small>
                 <div>{{ msg.body }}</div>
+                {% if msg.sender != user %}
+                    <details style="margin-top:4px; font-size:0.75rem;">
+                        <summary class="muted" style="cursor:pointer;">Report</summary>
+                        <form method="post" action="{% url 'report_message' msg.id %}" style="margin-top:4px; display:flex; gap:4px;">
+                            {% csrf_token %}
+                            <select name="reason" required>
+                                <option value="spam">Spam</option>
+                                <option value="rude">Rude</option>
+                                <option value="harassment">Harassment</option>
+                                <option value="other">Other</option>
+                            </select>
+                            <button type="submit" class="btn" style="padding:2px 8px; font-size:0.75rem;">Submit</button>
+                        </form>
+                    </details>
+                {% endif %}
             </div>
         {% empty %}
             <p class="muted">No messages yet. Say hello!</p>

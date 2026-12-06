@@ -190,3 +190,24 @@ def chat_room(request, room_id):
             room.save()
         return redirect("chat_room", room_id=room.id)
     return render(request, "users/chat_room.html", {"room": room})
+
+@login_required
+@require_POST
+def report_message(request, message_id):
+    msg = get_object_or_404(ChatMessage, id=message_id, room__participants=request.user)
+    if msg.sender == request.user:
+        messages.error(request, "You cannot report your own message.")
+        return redirect("chat_room", room_id=msg.room.id)
+
+    reason = request.POST.get("reason", "rude")
+    _, created = MessageReport.objects.get_or_create(
+        message=msg,
+        reporter=request.user,
+        defaults={"reason": reason},
+    )
+    if created:
+        messages.success(request, "Message reported for moderation.")
+    else:
+        messages.info(request, "You already reported this message.")
+
+    return redirect("chat_room", room_id=msg.room.id)
