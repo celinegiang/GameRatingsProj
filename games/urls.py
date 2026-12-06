@@ -12,4 +12,5 @@ urlpatterns = [
     path("reviews/<int:pk>/report/", views.report_review, name="report_review"),
     path("search/", views.search, name="search"),
     path("feed/", views.feed, name="feed"),
+    path("reviews/<int:pk>/delete/", views.delete_review, name="delete_review"),
 ]

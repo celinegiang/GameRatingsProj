@@ -219,3 +219,16 @@ def report_review(request, pk):
         messages.info(request, "You have already reported this review.")
 
     return redirect(request.META.get("HTTP_REFERER", "home"))
+
+@login_required
+@require_POST
+def delete_review(request, pk):
+    review = get_object_or_404(Review, pk=pk)
+    if review.user != request.user and not request.user.is_staff:
+        messages.error(request, "You do not have permission to delete this review.")
+        return redirect(request.META.get("HTTP_REFERER", "home"))
+
+    game_pk = review.game.pk
+    review.delete()
+    messages.success(request, "Review deleted.")
+    return redirect(request.META.get("HTTP_REFERER", f"/games/{game_pk}/"))
