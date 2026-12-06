@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Search{% endblock %}
+
+{% block content %}
+    <section>
+        <h1 class="page-title">Search</h1>
+        <form method="get" action="{% url 'search' %}" class="panel filter-bar" role="search">
+            <label class="sr-only" for="search-page-q">Search games and players</label>
+            <input type="search" id="search-page-q" name="q" value="{{ q }}" placeholder="Search games and players" autofocus>
+            <button type="submit" class="btn">Search</button>
+        </form>
+    </section>
+
+    {% if q %}
+        <section>
+            <h2 class="section-heading">Players <span class="muted">({{ users|length }})</span></h2>
+            <div class="user-grid">
+                {% for person in users %}{% include "partials/user_chip.html" %}{% empty %}<p class="muted">No players match "{{ q }}".</p>{% endfor %}
+            </div>
+        </section>
+
+        <section>
+            <h2 class="section-heading">Games <span class="muted">({{ games|length }})</span></h2>
+            <div class="games-grid">
+                {% for game in games %}{% include "partials/game_card.html" %}{% empty %}<p class="muted">No games match "{{ q }}".</p>{% endfor %}
+            </div>
+        </section>
+    {% else %}
+        <p class="muted">Type a game title or a player's username.</p>
+    {% endif %}
+{% endblock %}

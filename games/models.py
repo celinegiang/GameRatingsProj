@@ -32,6 +32,7 @@ class Game(models.Model):
     release_year = models.PositiveIntegerField(null=True, blank=True)
     developer = models.CharField(max_length=200, blank=True)
     cover_url = models.URLField(blank=True)
+    rawg_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
     genres = models.ManyToManyField(Genre, related_name="games", blank=True)
     platforms = models.ManyToManyField(Platform, related_name="games", blank=True)
 
@@ -40,6 +41,11 @@ class Game(models.Model):
 
     def __str__(self):
         return self.title
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+
+        return reverse("game_detail", args=[self.pk])
 
     def average_rating(self):
         return self.ratings.aggregate(avg=Avg("score"))["avg"]
@@ -94,3 +100,39 @@ class Review(models.Model):
 
        def __str__(self):
            return f"{self.user} on {self.game}"
+
+
+class ReviewReaction(models.Model):
+    """A like (+1) or dislike (-1) on a review. One per user per review."""
+
+    LIKE = 1
+    DISLIKE = -1
+    CHOICES = [(LIKE, "Like"), (DISLIKE, "Dislike")]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="review_reactions")
+    review = models.ForeignKey(Review, on_delete=models.CASCADE, related_name="reactions")
+    value = models.SmallIntegerField(choices=CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "review"], name="one_reaction_per_user_per_review")
+        ]
+
+    def __str__(self):
+        return f"{self.user} {self.get_value_display().lower()}d {self.review}"
+
+
+class ReviewReply(models.Model):
+    """A comment replying to a review."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="review_replies")
+    review = models.ForeignKey(Review, on_delete=models.CASCADE, related_name="replies")
+    body = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.user} replied to {self.review}"

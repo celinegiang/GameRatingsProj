@@ -30,12 +30,17 @@
                 </svg>
                 Gaming Diary
             </a>
+            <form class="nav-search" method="get" action="{% url 'search' %}" role="search">
+                <label class="sr-only" for="nav-q">Search games and players</label>
+                <input type="search" id="nav-q" name="q" placeholder="Search games or players" value="{% if name == 'search' %}{{ request.GET.q }}{% endif %}">
+            </form>
             <ul class="nav-links">
                 <li><a href="{% url 'home' %}" {% if name == 'home' %}class="active" aria-current="page"{% endif %}>Home</a></li>
+                {% if user.is_authenticated %}<li><a href="{% url 'feed' %}" {% if name == 'feed' %}class="active" aria-current="page"{% endif %}>Feed</a></li>{% endif %}
                 <li><a href="{% url 'game_list' %}" {% if name == 'game_list' or name == 'game_detail' %}class="active" aria-current="page"{% endif %}>Games</a></li>
                 <li><a href="{% url 'about' %}" {% if name == 'about' %}class="active" aria-current="page"{% endif %}>About</a></li>
                 {% if user.is_authenticated %}
-                    <li><a href="{% url 'profile' %}" {% if name == 'profile' %}class="active" aria-current="page"{% endif %}>{{ user.username }}</a></li>
+                    <li><a href="{% url 'user_profile' user.username %}" {% if name == 'user_profile' and request.resolver_match.kwargs.username == user.username or name == 'profile' %}class="active" aria-current="page"{% endif %}>{{ user.username }}</a></li>
                     <li>
                         <form action="{% url 'logout' %}" method="post">
                             {% csrf_token %}

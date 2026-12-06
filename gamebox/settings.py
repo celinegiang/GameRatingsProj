@@ -126,7 +126,8 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STORAGES = {
-    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    # Uploaded profile pictures are kept in the database so they survive redeploys on Render.
+    'default': {'BACKEND': 'accounts.storage.DatabaseStorage'},
     # Compressed, cache-friendly files on Render; plain files locally so tests work without collectstatic.
     'staticfiles': {
         'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
@@ -145,8 +146,8 @@ MAILERS = {
     },
 }
 
-# Login / logout send people to the homepage
-LOGIN_REDIRECT_URL = 'home'
+# Logging in opens your feed; logging out goes to the homepage
+LOGIN_REDIRECT_URL = 'feed'
 LOGOUT_REDIRECT_URL = 'home'
 
 # RAWG game database API (https://rawg.io/apidocs)

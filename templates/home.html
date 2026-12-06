@@ -45,10 +45,10 @@
                 {% include "partials/avatar.html" with person=user size="" %}
                 <div>
                     <p>Welcome back, <strong>{{ user.username }}</strong>!</p>
-                    <p class="muted">Rate a game or update your profile.</p>
+                    <p class="muted">See what your friends are playing, or rate a game.</p>
                 </div>
             </div>
-            <a class="btn btn-ghost" href="{% url 'profile' %}">Edit profile</a>
+            <a class="btn" href="{% url 'feed' %}">Open your feed</a>
         </section>
         {% endif %}
 
@@ -172,7 +172,7 @@
             <h2 class="section-heading">Latest Player Comments</h2>
             <div class="comments-list">
                 {% for review in recent_reviews %}
-                    {% include "partials/review_card.html" with show_game=True %}
+                    {% include "partials/review_card.html" with show_game=True show_replies=False %}
                 {% empty %}
                     <p class="muted">No reviews yet. Be the first to <a class="text-link" href="{% url 'game_list' %}">rate a game</a>.</p>
                 {% endfor %}

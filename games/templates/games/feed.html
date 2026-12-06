@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Your feed{% endblock %}
+{% block wrapper_class %}page-narrow{% endblock %}
+
+{% block content %}
+    <section class="panel welcome-strip">
+        <div class="welcome-user">
+            {% include "partials/avatar.html" with person=user size="" %}
+            <div>
+                <h1 class="feed-title">Your feed</h1>
+                <p class="muted">What the {{ following_count }} player{{ following_count|pluralize }} you follow have been playing.</p>
+            </div>
+        </div>
+        <a class="btn btn-ghost" href="{% url 'user_profile' user.username %}">My profile</a>
+    </section>
+
+    {% if suggestions %}
+    <section>
+        <h2 class="section-heading">Players to follow</h2>
+        <div class="user-grid">
+            {% for person in suggestions %}{% include "partials/user_chip.html" %}{% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section>
+        <h2 class="section-heading">Recent activity</h2>
+        <div class="comments-list">
+            {% for item in activity %}
+                {% if item.kind == "review" %}
+                    {% include "partials/review_card.html" with review=item.object show_game=True show_replies=True %}
+                {% else %}
+                    <article class="activity-item">
+                        <a class="comment-author" href="{% url 'user_profile' item.user.username %}">
+                            {% include "partials/avatar.html" with person=item.user size="avatar-sm" %}
+                            <span>@{{ item.user.username }}</span>
+                        </a>
+                        {% if item.kind == "rating" %}
+                            rated <a class="text-link" href="{% url 'game_detail' item.game.pk %}">{{ item.game.title }}</a>
+                            <span class="stars">{% for i in "12345" %}{% if forloop.counter <= item.object.score %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</span>
+                        {% else %}
+                            replied to @{{ item.object.review.user.username }}'s review of
+                            <a class="text-link" href="{% url 'game_detail' item.game.pk %}#review-{{ item.object.review.pk }}">{{ item.game.title }}</a>:
+                            <q>{{ item.object.body|truncatewords:30 }}</q>
+                        {% endif %}
+                        <span class="reply-date">{{ item.time|timesince }} ago</span>
+                    </article>
+                {% endif %}
+            {% empty %}
+                <p class="muted">Nothing here yet. Follow some players{% if suggestions %} above{% else %} (use the search box at the top){% endif %} and their ratings, reviews and replies will show up here.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

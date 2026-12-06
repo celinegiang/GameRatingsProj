@@ -189,9 +189,14 @@ Initiative: GameRatingsProj, a Letterboxd for video games
 
 | URL | Name | What it shows | Owner |
 |---|---|---|---|
-| `/` | `home` | Login/logout links and the most recent reviews | Backend + database |
+| `/` | `home` | Landing page, popular games and the latest reviews | Front end + database |
+| `/feed/` | `feed` | Logged-in home page: recent ratings, reviews and replies from people you follow | Database + backend |
+| `/search/?q=` | `search` | Search games and players | Database |
+| `/users/<username>/` | `user_profile` | A player's public profile: picture, bio, followers, friends, reviews and a follow button | Backend |
+| `/profile/` | `profile` | Edit your own username, email, bio and profile picture | Backend |
+| `/about/` | `about` | About the site and the team | Front end |
 | `/games/` | `game_list` | The game catalog with search, filters and average ratings | Database |
-| `/games/<id>/` | `game_detail` | One game, its rating form and its reviews | Database + backend |
+| `/games/<id>/` | `game_detail` | One game, its cover, description, rating form and reviews with likes, dislikes and replies | Database + backend |
 | `/accounts/signup/` | `signup` | Create an account | Backend |
 | `/accounts/login/` | `login` | Log in | Backend |
 | `/accounts/logout/` | `logout` | Log out (POST) | Backend |
@@ -204,16 +209,20 @@ Search, filters and sorting use URL parameters on `/games/`, for example `/games
  
 One Django project (`gamebox`) with two apps (`games` and `accounts`). Everyone should follow these conventions so the parts keep working together:
  
-- **URL names:** use `{% url 'name' %}` in templates and `redirect('name')` in views, never hard-coded paths. The shared names are `home`, `game_list`, `game_detail` (needs a game id), `login`, `logout` and `signup`.
+- **URL names:** use `{% url 'name' %}` in templates and `redirect('name')` in views, never hard-coded paths. The shared names are `home`, `feed`, `search`, `about`, `game_list`, `game_detail` (needs a game id), `user_profile` (needs a username), `profile`, `login`, `logout` and `signup`.
 - **Users:** Django's built-in `User`. Anything that points at a user uses `settings.AUTH_USER_MODEL`.
 - **Ratings and reviews** live in `games/models.py` (`Rating`, `Review`), not in `accounts`, because they belong to a game. This keeps the two apps from needing to import each other.
 - **The rating rules** live in `games/services.py`. To save a rating, call `services.set_rating(user, game, score, review_text)`. To show average ratings, wrap a game queryset in `services.with_rating_stats(games)`, which adds `avg_rating` and `num_ratings`. Please don't re-implement these in views.
+- **Social features:** `Follow` (in `accounts/models.py`) links a follower to the person they follow, and two people who follow each other are friends. `ReviewReaction` (like or dislike) and `ReviewReply` live in `games/models.py`. To show reviews with their counts, wrap them in `services.with_review_stats(reviews, request.user)`, which adds `likes`, `dislikes`, `reply_count` and `my_reaction`. `services.activity_feed(user)` builds the feed.
+- **Profile pictures** are saved in the database (`StoredFile`, through `accounts/storage.py`) instead of on disk, so they survive redeploys on Render. Large pictures are shrunk to 512 pixels.
 - **Template variables:**
   - `home.html`: `popular_games` (with `avg_rating`, `num_ratings`), `recent_reviews`
   - `game_list.html`: `games` (each has `avg_rating`, `num_ratings`, `.genres.all`, `.platforms.all`), `genres`, `platforms`, `years`, `sort_options`, `q`, `genre`, `platform`, `year`, `sort`
-  - `game_detail.html`: `game`, `form`, `user_rating`, `avg_rating`, `num_ratings`, `reviews`
+  - `game_detail.html`: `game`, `form`, `user_rating`, `avg_rating`, `num_ratings`, `reviews` (with review stats)
+  - `feed.html`: `activity` (items with `kind`, `user`, `game`, `time`, `object`), `following_count`, `suggestions`
+  - `users/user_profile.html`: `person`, `followers`, `following`, `friends`, `is_following`, `follows_you`, `reviews`, `num_ratings`
 - **Template locations:** project-wide pages go in `templates/` (`home.html`, `about.html`, `registration/`, `users/`), and catalog pages go in `games/templates/games/`. Every page extends `templates/base.html`, which holds the navigation bar, messages and footer.
-- **Styles:** all pages share `static/css/site.css`. Reusable pieces live in `templates/partials/` (game card, review card, avatar).
+- **Styles:** all pages share `static/css/site.css`. Reusable pieces live in `templates/partials/` (game card, review card with likes and replies, avatar, user chip).
 
 
 ## Project structure
@@ -224,23 +233,23 @@ build.sh                  Render build script (install, collectstatic, migrate, 
 .env.example              Settings to copy into your own .env
 static/css/site.css       Shared styles for every page
 gamebox/                  Django settings and root URLs
-accounts/                 signup view (backend)
+accounts/                 signup, profiles, follows, public profile pages, picture storage (backend)
 templates/                base.html, home.html, about.html, registration/, users/profile.html, partials/
 games/
-  models.py               Genre, Platform, Game, Rating, Review
+  models.py               Genre, Platform, Game, Rating, Review, ReviewReaction, ReviewReply
   services.py             shared rating rules and queries
   forms.py                RatingForm (score 1-5 plus optional review text)
   admin.py                Admin dashboard setup
-  views.py                home, about, game_list, game_detail
+  views.py                home, about, feed, search, game_list, game_detail, review likes and replies
   urls.py                 URLs for the games app
   data/
     games.json            The shared game catalog
     demo_reviews.json     Sample users and reviews for the home page
   management/commands/
     seed_games.py         Loads the catalog and demo reviews
-    import_games.py       Imports popular games from the RAWG API
+    import_games.py       Imports popular games from RAWG and fills in missing covers and descriptions
   migrations/             Database changes generated by Django
-  templates/games/        game_list.html, game_detail.html
+  templates/games/        game_list.html, game_detail.html, feed.html, search.html
 ```
 
 ### Celine: Database
@@ -268,7 +277,10 @@ games/
 ### Stephanie: Back end
  
 - **Signup:** a `register` view in `accounts/views.py` using Django's built-in `UserCreationForm`. After a successful signup it shows a success message and redirects to the login page.
-- **Login and logout:** Django's built-in authentication views, mounted at `/accounts/`. Logging in or out sends the user to the home page.
+- **Login and logout:** Django's built-in authentication views, mounted at `/accounts/`. Logging in opens your feed, and logging out goes to the home page.
+- **Profiles:** each user has a `Profile` with a bio and picture, an edit page at `/profile/`, and a public page at `/users/<username>/`.
+- **Follow and friends:** follow or unfollow anyone from their profile. People who follow each other are listed as friends.
+- **Reactions and replies:** like or dislike any review (clicking the same button again removes it) and reply to reviews.
 - **Templates:** `templates/registration/login.html` and `signup.html`, plus the home page's logged-in / logged-out block (welcome message, logout button, login and signup links).
 
 ### Katia: Front end
@@ -283,7 +295,8 @@ The site runs on Render with a Postgres database, so accounts, ratings and revie
 
 - **Local setup:** copy `.env.example` to `.env` and fill it in. `RAWG_API_KEY` is only needed to run `python manage.py import_games`.
 - **Render:** the web service runs `bash build.sh` to build and `gunicorn gamebox.wsgi` to start. Its environment variables are `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`, `RAWG_API_KEY` and `PYTHON_VERSION`.
-- **Limits of the free plan:** the site sleeps after 15 minutes without visits (the first load takes about a minute), the free database expires after 30 days, and uploaded profile pictures are lost on each redeploy.
+- **Game data:** each deploy loads the starter games, imports 120 popular games from RAWG, and fills in a cover, description and developer for any game missing them. This only calls RAWG for games that still need details, so later deploys use very few requests.
+- **Limits of the free plan:** the site sleeps after 15 minutes without visits (the first load takes about a minute), and the free database expires after 30 days.
 
 ## Working together
  
@@ -295,4 +308,4 @@ The site runs on Render with a Postgres database, so accounts, ratings and revie
 ## Planned next steps
 
 - **Database:** pagination, polish the admin (columns, filters, search), and more tests for search and filters
-- **Back end:** extend rating and review features, user profile pages, and show messages (like "Account created") on the login page
+- **Back end:** notifications when someone follows you or replies to your review, and blocking or reporting users

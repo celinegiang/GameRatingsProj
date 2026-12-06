@@ -1,6 +1,8 @@
-from django.db.models import Avg, Count
+from itertools import chain
 
-from .models import Rating, Review
+from django.db.models import Avg, Count, OuterRef, Prefetch, Q, Subquery
+
+from .models import Rating, Review, ReviewReaction, ReviewReply
 
 
 def with_rating_stats(games):
@@ -39,3 +41,71 @@ def get_user_rating(user, game):
 def recent_reviews(limit=10):
     """Newest reviews first, with user/game/rating preloaded for templates."""
     return Review.objects.select_related("user", "game", "rating")[:limit]
+
+def with_review_stats(reviews, user=None):
+    """Add .likes, .dislikes, .reply_count and .my_reaction (1, -1 or None) to a Review queryset,
+    and preload each review's replies with their authors."""
+    reviews = reviews.select_related("user__profile", "game", "rating").annotate(
+        likes=Count("reactions", filter=Q(reactions__value=ReviewReaction.LIKE), distinct=True),
+        dislikes=Count("reactions", filter=Q(reactions__value=ReviewReaction.DISLIKE), distinct=True),
+        reply_count=Count("replies", distinct=True),
+    ).prefetch_related(
+        Prefetch("replies", queryset=ReviewReply.objects.select_related("user__profile"))
+    )
+    if user is not None and user.is_authenticated:
+        mine = ReviewReaction.objects.filter(review=OuterRef("pk"), user=user).values("value")[:1]
+        reviews = reviews.annotate(my_reaction=Subquery(mine))
+    return reviews
+
+
+def react(user, review, value):
+    """Like (1) or dislike (-1) a review. Choosing the same reaction again removes it."""
+    if value not in (ReviewReaction.LIKE, ReviewReaction.DISLIKE):
+        raise ValueError("value must be 1 (like) or -1 (dislike)")
+    existing = ReviewReaction.objects.filter(user=user, review=review).first()
+    if existing and existing.value == value:
+        existing.delete()
+        return None
+    reaction, _ = ReviewReaction.objects.update_or_create(
+        user=user, review=review, defaults={"value": value}
+    )
+    return reaction
+
+
+def add_reply(user, review, body):
+    body = (body or "").strip()
+    if not body:
+        raise ValueError("reply can't be empty")
+    return ReviewReply.objects.create(user=user, review=review, body=body[:1000])
+
+
+def activity_feed(user, limit=30):
+    """Recent ratings, reviews and replies from the people this user follows, newest first.
+
+    Each item is a dict with kind ("rating", "review" or "reply"), user, game, time and object."""
+    followed = user.following_links.values("following")
+
+    reviews = with_review_stats(
+        Review.objects.filter(user__in=followed), user
+    ).order_by("-created_at")[:limit]
+    reviewed = {(r.user_id, r.game_id) for r in reviews}
+
+    ratings = (
+        Rating.objects.filter(user__in=followed)
+        .select_related("user__profile", "game")
+        .order_by("-created_at")[:limit]
+    )
+    replies = (
+        ReviewReply.objects.filter(user__in=followed)
+        .select_related("user__profile", "review__user", "review__game")
+        .order_by("-created_at")[:limit]
+    )
+
+    items = chain(
+        ({"kind": "review", "user": r.user, "game": r.game, "time": r.created_at, "object": r} for r in reviews),
+        # a rating that already has a review shows up as that review instead
+        ({"kind": "rating", "user": r.user, "game": r.game, "time": r.created_at, "object": r}
+         for r in ratings if (r.user_id, r.game_id) not in reviewed),
+        ({"kind": "reply", "user": r.user, "game": r.review.game, "time": r.created_at, "object": r} for r in replies),
+    )
+    return sorted(items, key=lambda item: item["time"], reverse=True)[:limit]

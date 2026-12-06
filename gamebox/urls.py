@@ -12,12 +12,10 @@ Class-based views
     2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
 Including another URLconf
     1. Import the include() function: from django.urls import include, path, re_path
-from django.views.static import serve
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
 from django.urls import include, path, re_path
-from django.views.static import serve
 from accounts import views as accounts_views
 from django.conf import settings
 
@@ -29,7 +27,7 @@ urlpatterns = [
     path("", include('accounts.urls')),
 ]
 
-# Serve uploaded profile pictures (also on Render, where DEBUG is off).
+# Serve uploaded profile pictures from the database (also on Render, where DEBUG is off).
 urlpatterns += [
-    re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
+    re_path(r"^media/(?P<path>.*)$", accounts_views.media_file, name="media_file"),
 ]

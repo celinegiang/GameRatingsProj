@@ -1,8 +1,61 @@
-<article class="comment-card">
+<article class="comment-card" id="review-{{ review.pk }}">
     <div class="comment-username">
-        <span>@{{ review.user.username }}{% if show_game %} on <a href="{% url 'game_detail' review.game.pk %}">{{ review.game.title }}</a>{% endif %}</span>
+        <a class="comment-author" href="{% url 'user_profile' review.user.username %}">
+            {% include "partials/avatar.html" with person=review.user size="avatar-sm" %}
+            <span>@{{ review.user.username }}</span>
+        </a>
+        {% if show_game %}<span class="comment-game">on <a href="{% url 'game_detail' review.game.pk %}">{{ review.game.title }}</a></span>{% endif %}
         {% if review.rating %}<span class="comment-stars" aria-label="{{ review.rating.score }} out of 5 stars">{% for i in "12345" %}{% if forloop.counter <= review.rating.score %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</span>{% endif %}
     </div>
     <div class="comment-date">{{ review.created_at|date:"F j, Y" }}</div>
     <div class="comment-body">{{ review.body }}</div>
+
+    <div class="comment-actions">
+        {% if user.is_authenticated %}
+            <form method="post" action="{% url 'react_to_review' review.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}#review-{{ review.pk }}">
+                <input type="hidden" name="value" value="1">
+                <button type="submit" class="react-btn{% if review.my_reaction == 1 %} on{% endif %}" aria-pressed="{% if review.my_reaction == 1 %}true{% else %}false{% endif %}" aria-label="Like ({{ review.likes|default:0 }})">&#128077; {{ review.likes|default:0 }}</button>
+            </form>
+            <form method="post" action="{% url 'react_to_review' review.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}#review-{{ review.pk }}">
+                <input type="hidden" name="value" value="-1">
+                <button type="submit" class="react-btn{% if review.my_reaction == -1 %} on{% endif %}" aria-pressed="{% if review.my_reaction == -1 %}true{% else %}false{% endif %}" aria-label="Dislike ({{ review.dislikes|default:0 }})">&#128078; {{ review.dislikes|default:0 }}</button>
+            </form>
+        {% else %}
+            <span class="react-count" aria-label="{{ review.likes|default:0 }} likes">&#128077; {{ review.likes|default:0 }}</span>
+            <span class="react-count" aria-label="{{ review.dislikes|default:0 }} dislikes">&#128078; {{ review.dislikes|default:0 }}</span>
+        {% endif %}
+        {% if not show_replies %}
+            <a class="react-count" href="{% url 'game_detail' review.game.pk %}#review-{{ review.pk }}">&#128172; {{ review.reply_count|default:0 }} repl{{ review.reply_count|default:0|pluralize:"y,ies" }}</a>
+        {% endif %}
+    </div>
+
+    {% if show_replies %}
+        <div class="replies">
+            {% for reply in review.replies.all %}
+                <div class="reply">
+                    <a class="comment-author" href="{% url 'user_profile' reply.user.username %}">
+                        {% include "partials/avatar.html" with person=reply.user size="avatar-xs" %}
+                        <span>@{{ reply.user.username }}</span>
+                    </a>
+                    <span class="reply-date">{{ reply.created_at|timesince }} ago</span>
+                    <p>{{ reply.body }}</p>
+                </div>
+            {% endfor %}
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'reply_to_review' review.pk %}" class="reply-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}#review-{{ review.pk }}">
+                    <label class="sr-only" for="reply-{{ review.pk }}">Reply to @{{ review.user.username }}</label>
+                    <input type="text" id="reply-{{ review.pk }}" name="body" maxlength="1000" placeholder="Write a reply..." required>
+                    <button type="submit" class="reply-btn">Reply</button>
+                </form>
+            {% else %}
+                <p class="reply-login"><a href="{% url 'login' %}?next={{ request.path }}">Log in</a> to like, dislike or reply.</p>
+            {% endif %}
+        </div>
+    {% endif %}
 </article>

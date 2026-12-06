@@ -85,3 +85,130 @@ class GameListSortTests(TestCase):
     def test_sort_combines_with_search(self):
         response = self.client.get(reverse("game_list"), {"sort": "-title", "q": "a"})
         self.assertEqual([g.title for g in response.context["games"]], ["Gamma", "Beta", "Alpha"])
+
+
+class FillMissingDetailsTests(TestCase):
+    @override_settings(RAWG_API_KEY="abc")
+    @patch("games.management.commands.import_games.requests.get")
+    def test_seed_game_gets_cover_description_and_developer(self, mock_get):
+        game = Game.objects.create(title="Celeste", description="")
+
+        def fake_get(url, params, timeout):
+            response = mock_get.return_value.__class__()
+            response.raise_for_status = lambda: None
+            if url.endswith("/games") and "search" in params:
+                response.json = lambda: {"results": [{"id": 99, "name": "Celeste"}]}
+            elif url.endswith("/games/99"):
+                response.json = lambda: {
+                    "background_image": "https://example.com/celeste.jpg",
+                    "description_raw": "Climb the mountain.",
+                    "developers": [{"name": "Maddy Makes Games"}],
+                }
+            else:
+                response.json = lambda: {"results": [], "next": None}
+            return response
+
+        mock_get.side_effect = fake_get
+        call_command("import_games", count=1)
+        game.refresh_from_db()
+        self.assertEqual(game.cover_url, "https://example.com/celeste.jpg")
+        self.assertEqual(game.description, "Climb the mountain.")
+        self.assertEqual(game.developer, "Maddy Makes Games")
+        self.assertEqual(game.rawg_id, 99)
+
+    def test_reseeding_keeps_cover_added_later(self):
+        call_command("seed_games")
+        game = Game.objects.get(title="Hades")
+        game.cover_url = "https://example.com/hades.jpg"
+        game.save()
+        call_command("seed_games")
+        game.refresh_from_db()
+        self.assertEqual(game.cover_url, "https://example.com/hades.jpg")
+
+
+class ReviewReactionAndReplyTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.author = User.objects.create_user("author", password="pass-Word-123")
+        self.reader = User.objects.create_user("reader", password="pass-Word-123")
+        self.game = Game.objects.create(title="Test Game")
+        rating = Rating.objects.create(user=self.author, game=self.game, score=4)
+        self.review = Review.objects.create(user=self.author, game=self.game, rating=rating, body="Nice")
+        self.client.force_login(self.reader)
+
+    def react(self, value):
+        return self.client.post(reverse("react_to_review", args=[self.review.pk]), {"value": value})
+
+    def test_like_dislike_and_toggle_off(self):
+        self.react(1)
+        self.assertEqual(self.review.reactions.get(user=self.reader).value, 1)
+        self.react(-1)
+        self.assertEqual(self.review.reactions.get(user=self.reader).value, -1)
+        self.react(-1)
+        self.assertFalse(self.review.reactions.exists())
+
+    def test_counts_show_on_game_page(self):
+        self.react(1)
+        page = self.client.get(reverse("game_detail", args=[self.game.pk]))
+        review = page.context["reviews"][0]
+        self.assertEqual((review.likes, review.dislikes, review.my_reaction), (1, 0, 1))
+
+    def test_reply(self):
+        response = self.client.post(
+            reverse("reply_to_review", args=[self.review.pk]),
+            {"body": "Agreed!", "next": reverse("game_detail", args=[self.game.pk])},
+        )
+        self.assertRedirects(response, reverse("game_detail", args=[self.game.pk]))
+        self.assertEqual(self.review.replies.get().body, "Agreed!")
+        self.assertContains(self.client.get(reverse("game_detail", args=[self.game.pk])), "Agreed!")
+
+    def test_empty_reply_is_ignored(self):
+        self.client.post(reverse("reply_to_review", args=[self.review.pk]), {"body": "   "})
+        self.assertFalse(self.review.replies.exists())
+
+    def test_outside_redirect_is_ignored(self):
+        response = self.client.post(
+            reverse("react_to_review", args=[self.review.pk]), {"value": 1, "next": "https://evil.example/"}
+        )
+        self.assertTrue(response["Location"].startswith(f"/games/{self.game.pk}/"))
+
+    def test_logged_out_cannot_react(self):
+        self.client.logout()
+        response = self.react(1)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response["Location"])
+        self.assertFalse(self.review.reactions.exists())
+
+
+class SearchAndFeedTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.me = User.objects.create_user("celine", password="pass-Word-123")
+        self.friend = User.objects.create_user("katia", password="pass-Word-123")
+        self.stranger = User.objects.create_user("stranger", password="pass-Word-123")
+        self.game = Game.objects.create(title="Hades")
+        for user, text in [(self.friend, "Friend review"), (self.stranger, "Stranger review")]:
+            rating = Rating.objects.create(user=user, game=self.game, score=5)
+            Review.objects.create(user=user, game=self.game, rating=rating, body=text)
+
+    def test_search_finds_games_and_users(self):
+        response = self.client.get(reverse("search"), {"q": "kat"})
+        self.assertEqual([u.username for u in response.context["users"]], ["katia"])
+        response = self.client.get(reverse("search"), {"q": "had"})
+        self.assertEqual([g.title for g in response.context["games"]], ["Hades"])
+
+    def test_feed_only_shows_people_you_follow(self):
+        from accounts.models import Follow
+
+        Follow.objects.create(follower=self.me, following=self.friend)
+        self.client.force_login(self.me)
+        response = self.client.get(reverse("feed"))
+        self.assertContains(response, "Friend review")
+        self.assertNotContains(response, "Stranger review")
+
+    def test_feed_needs_login(self):
+        self.assertEqual(self.client.get(reverse("feed")).status_code, 302)
+
+    def test_login_goes_to_feed(self):
+        response = self.client.post(reverse("login"), {"username": "celine", "password": "pass-Word-123"})
+        self.assertRedirects(response, reverse("feed"))

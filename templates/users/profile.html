@@ -23,14 +23,5 @@
         </form>
     </section>
 
-    <section>
-        <h2 class="section-heading">My reviews</h2>
-        <div class="comments-list">
-            {% for review in user.reviews.all %}
-                {% include "partials/review_card.html" with show_game=True %}
-            {% empty %}
-                <p class="muted">You haven't reviewed any games yet. <a class="text-link" href="{% url 'game_list' %}">Find one to rate</a>.</p>
-            {% endfor %}
-        </div>
-    </section>
+    <p><a class="text-link" href="{% url 'user_profile' user.username %}">View your public profile, reviews, followers and friends &rarr;</a></p>
 {% endblock %}

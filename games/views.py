@@ -1,10 +1,15 @@
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import F
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+from django.db.models import Count, F
 from django.shortcuts import get_object_or_404, redirect, render
 
 from . import services
 from .forms import RatingForm
-from .models import Game, Genre, Platform
+from .models import Game, Genre, Platform, Review
 
 def home(request):
     """Homepage: popular games and the most recent reviews."""
@@ -16,7 +21,7 @@ def home(request):
         "home.html",
         {
             "popular_games": popular_games,
-            "recent_reviews": services.recent_reviews(6),
+            "recent_reviews": services.with_review_stats(Review.objects.all(), request.user)[:6],
         },
     )
 
@@ -116,6 +121,77 @@ def game_detail(request, pk):
             "user_rating": user_rating,
             "avg_rating": game.average_rating(),
             "num_ratings": game.ratings.count(),
-            "reviews": game.reviews.select_related("user", "rating"),
+            "reviews": services.with_review_stats(game.reviews.all(), request.user),
+        },
+    )
+
+
+def _back(request, fallback):
+    """Return to the page the form was on, if it is a page on this site."""
+    target = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
+        return redirect(target)
+    return redirect(fallback)
+
+
+@login_required
+@require_POST
+def react_to_review(request, pk):
+    review = get_object_or_404(Review, pk=pk)
+    try:
+        services.react(request.user, review, int(request.POST.get("value", 0)))
+    except ValueError:
+        messages.error(request, "Something went wrong with that reaction.")
+    return _back(request, f"{review.game.get_absolute_url()}#review-{review.pk}")
+
+
+@login_required
+@require_POST
+def reply_to_review(request, pk):
+    review = get_object_or_404(Review, pk=pk)
+    try:
+        services.add_reply(request.user, review, request.POST.get("body", ""))
+    except ValueError:
+        messages.error(request, "Your reply was empty.")
+    return _back(request, f"{review.game.get_absolute_url()}#review-{review.pk}")
+
+
+def search(request):
+    """Search games and users from the navigation bar."""
+    q = request.GET.get("q", "").strip()
+    games, users = [], []
+    if q:
+        games = services.with_rating_stats(
+            Game.objects.filter(title__icontains=q).prefetch_related("genres")
+        ).order_by("title")[:24]
+        users = (
+            get_user_model().objects.filter(username__icontains=q, is_active=True)
+            .select_related("profile")
+            .order_by("username")[:24]
+        )
+    return render(request, "games/search.html", {"q": q, "games": games, "users": users})
+
+
+@login_required
+def feed(request):
+    """Home page for a logged-in user: recent activity from the people they follow."""
+    User = get_user_model()
+    following_ids = request.user.following_links.values("following")
+    suggestions = (
+        User.objects.exclude(pk=request.user.pk)
+        .exclude(pk__in=following_ids)
+        .filter(is_active=True)
+        .annotate(num_reviews=Count("reviews"))
+        .filter(num_reviews__gt=0)
+        .select_related("profile")
+        .order_by("-num_reviews", "username")[:6]
+    )
+    return render(
+        request,
+        "games/feed.html",
+        {
+            "activity": services.activity_feed(request.user),
+            "following_count": request.user.following_links.count(),
+            "suggestions": suggestions,
         },
     )

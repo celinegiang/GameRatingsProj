@@ -1,0 +1,4 @@
+<a class="card user-chip" href="{% url 'user_profile' person.username %}">
+    {% include "partials/avatar.html" with person=person size="" %}
+    <span class="user-chip-name">@{{ person.username }}</span>
+</a>

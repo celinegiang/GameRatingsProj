@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}@{{ person.username }}{% endblock %}
+{% block wrapper_class %}page-narrow{% endblock %}
+
+{% block content %}
+    <section class="panel profile-head">
+        {% include "partials/avatar.html" with person=person size="avatar-lg" %}
+        <div class="profile-info">
+            <h1 class="page-title">@{{ person.username }}</h1>
+            <p>{% if person.profile.bio %}{{ person.profile.bio }}{% else %}<span class="muted">No bio yet.</span>{% endif %}</p>
+            <ul class="profile-stats">
+                <li><strong>{{ reviews|length }}</strong> review{{ reviews|length|pluralize }}</li>
+                <li><strong>{{ num_ratings }}</strong> rating{{ num_ratings|pluralize }}</li>
+                <li><strong>{{ followers|length }}</strong> follower{{ followers|length|pluralize }}</li>
+                <li><strong>{{ following|length }}</strong> following</li>
+                <li><strong>{{ friends|length }}</strong> friend{{ friends|length|pluralize }}</li>
+            </ul>
+            <div class="profile-actions">
+                {% if user == person %}
+                    <a class="btn btn-ghost" href="{% url 'profile' %}">Edit profile</a>
+                {% elif user.is_authenticated %}
+                    <form method="post" action="{% url 'toggle_follow' person.username %}">
+                        {% csrf_token %}
+                        {% if is_following %}
+                            <button type="submit" class="btn btn-ghost">{% if follows_you %}Friends &#10003; &middot; Unfollow{% else %}Following &#10003; &middot; Unfollow{% endif %}</button>
+                        {% else %}
+                            <button type="submit" class="btn">{% if follows_you %}Follow back{% else %}Follow{% endif %}</button>
+                        {% endif %}
+                    </form>
+                    {% if follows_you and not is_following %}<span class="muted">Follows you. Follow back to become friends.</span>{% endif %}
+                {% else %}
+                    <a class="btn" href="{% url 'login' %}?next={{ request.path }}">Log in to follow</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    {% if friends %}
+    <section>
+        <h2 class="section-heading">Friends</h2>
+        <p class="muted" style="margin:-12px 0 14px">People who follow each other.</p>
+        <div class="user-grid">
+            {% for person in friends %}{% include "partials/user_chip.html" %}{% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section>
+        <h2 class="section-heading">Following</h2>
+        <div class="user-grid">
+            {% for person in following %}{% include "partials/user_chip.html" %}{% empty %}<p class="muted">Not following anyone yet.</p>{% endfor %}
+        </div>
+    </section>
+
+    <section>
+        <h2 class="section-heading">Followers</h2>
+        <div class="user-grid">
+            {% for person in followers %}{% include "partials/user_chip.html" %}{% empty %}<p class="muted">No followers yet.</p>{% endfor %}
+        </div>
+    </section>
+
+    <section>
+        <h2 class="section-heading">Reviews</h2>
+        <div class="comments-list">
+            {% for review in reviews %}
+                {% include "partials/review_card.html" with show_game=True show_replies=True %}
+            {% empty %}
+                <p class="muted">No reviews yet.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}

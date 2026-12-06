@@ -19,15 +19,14 @@ class Command(BaseCommand):
         items = json.loads(DATA_FILE.read_text(encoding="utf-8"))
 
         for item in items:
-            game, _ = Game.objects.update_or_create(
-                title=item["title"],
-                defaults={
-                    "developer": item.get("developer", ""),
-                    "release_year": item.get("release_year"),
-                    "description": item.get("description", ""),
-                    "cover_url": item.get("cover_url", ""),
-                },
-            )
+            # Only overwrite fields the JSON actually fills in, so covers and
+            # descriptions added later by import_games are kept.
+            defaults = {
+                key: item[key]
+                for key in ("developer", "release_year", "description", "cover_url")
+                if item.get(key)
+            }
+            game, _ = Game.objects.update_or_create(title=item["title"], defaults=defaults)
             game.genres.set(
                 [Genre.objects.get_or_create(name=n)[0] for n in item.get("genres", [])]
             )
