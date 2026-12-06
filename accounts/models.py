@@ -44,5 +44,17 @@ class StoredFile(models.Model):
     content_type = models.CharField(max_length=100, default="application/octet-stream")
     created_at = models.DateTimeField(auto_now_add=True)
 
+class ChatRoom(models.Model):
+    name = models.CharField(max_length=100, blank=True)  # Blank for 1-on-1 DMs
+    is_group = models.BooleanField(default=False)
+    participants = models.ManyToManyField(User, related_name="chat_rooms")
+    updated_at = models.DateTimeField(auto_now=True)
+
+class ChatMessage(models.Model):
+    room = models.ForeignKey(ChatRoom, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(User, on_delete=models.CASCADE)
+    body = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
     def __str__(self):
         return self.name

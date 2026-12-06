@@ -6,4 +6,7 @@ path('register/', views.register, name='signup'),
 path('profile/', views.profile, name='profile'),
 path('users/<str:username>/', views.user_profile, name='user_profile'),
 path('users/<str:username>/follow/', views.toggle_follow, name='toggle_follow'),
+path("messages/", views.inbox, name="inbox"),
+path("messages/dm/<str:username>/", views.start_dm, name="start_dm"),
+path("messages/room/<int:room_id>/", views.chat_room, name="chat_room"),
 ]

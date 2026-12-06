@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from django.views.static import serve
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib import messages
-from .models import Follow, Profile, StoredFile
+from .models import ChatMessage, ChatRoom, Follow, Profile, StoredFile
 from games import services as game_services
 from games.models import Rating, Review
 from django.contrib.auth.decorators import login_required
@@ -151,3 +151,30 @@ def toggle_follow(request, username):
             else:
                 messages.success(request, f"You are now following {person.username}.")
     return redirect("user_profile", username=person.username)
+
+@login_required
+def inbox(request):
+    rooms = request.user.chat_rooms.order_by("-updated_at")
+    return render(request, "users/inbox.html", {"rooms": rooms})
+
+@login_required
+def start_dm(request, username):
+    other = get_object_or_404(User, username=username)
+    if other == request.user:
+        return redirect("inbox")
+    room = ChatRoom.objects.filter(is_group=False, participants=request.user).filter(participants=other).first()
+    if not room:
+        room = ChatRoom.objects.create(is_group=False)
+        room.participants.add(request.user, other)
+    return redirect("chat_room", room_id=room.id)
+
+@login_required
+def chat_room(request, room_id):
+    room = get_object_or_404(ChatRoom, id=room_id, participants=request.user)
+    if request.method == "POST":
+        body = request.POST.get("body", "").strip()
+        if body:
+            ChatMessage.objects.create(room=room, sender=request.user, body=body)
+            room.save()
+        return redirect("chat_room", room_id=room.id)
+    return render(request, "users/chat_room.html", {"room": room})
