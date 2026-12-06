@@ -28,6 +28,12 @@
                             <button type="submit" class="btn">{% if follows_you %}Follow back{% else %}Follow{% endif %}</button>
                         {% endif %}
                     </form>
+                     <a class="btn btn-ghost" href="{% url 'start_dm' person.username %}">Message</a>
+                     <form method="post" action="{% url 'toggle_block' person.username %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost">{% if is_blocked %}Unblock{% else %}Block{% endif %}</button>
+                </form>
+                     
                     {% if follows_you and not is_following %}<span class="muted">Follows you. Follow back to become friends.</span>{% endif %}
                 {% else %}
                     <a class="btn" href="{% url 'login' %}?next={{ request.path }}">Log in to follow</a>
@@ -35,6 +41,22 @@
             </div>
         </div>
     </section>
+
+    {% if person.profile.favorite_games %}
+    <section class="panel" style="margin-bottom:20px;">
+        <h2 class="section-heading" style="margin-top:0;">Favorite Games</h2>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px;">
+            {% for game in person.profile.favorite_games %}
+                <a href="{% url 'game_detail' game.pk %}" style="text-decoration:none; color:inherit;">
+                    {% if game.cover_url %}
+                        <img src="{{ game.cover_url }}" alt="{{ game.title }}" style="width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:8px;">
+                    {% endif %}
+                    <div style="margin-top:6px; font-weight:600; font-size:0.9rem;">{{ game.title }}</div>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
     {% if friends %}
     <section>

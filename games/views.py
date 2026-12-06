@@ -6,6 +6,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.db.models import Count, F
 from django.shortcuts import get_object_or_404, redirect, render
+from .models import Review, ReviewReport
+from accounts.models import Notification
 
 from . import services
 from .forms import RatingForm
@@ -151,6 +153,13 @@ def reply_to_review(request, pk):
     review = get_object_or_404(Review, pk=pk)
     try:
         services.add_reply(request.user, review, request.POST.get("body", ""))
+        if review.user != request.user:
+            Notification.objects.create(
+                recipient=review.user,
+                actor=request.user,
+                text=f"@{request.user.username} replied to your review on {review.game.title}.",
+                link=f"/games/{review.game.pk}/#review-{review.pk}",
+            )
     except ValueError:
         messages.error(request, "Your reply was empty.")
     return _back(request, f"{review.game.get_absolute_url()}#review-{review.pk}")
@@ -195,3 +204,39 @@ def feed(request):
             "suggestions": suggestions,
         },
     )
+
+@login_required
+@require_POST
+def report_review(request, pk):
+    review = get_object_or_404(Review, pk=pk)
+    if review.user == request.user:
+        messages.error(request, "You cannot report your own review.")
+        return redirect(request.META.get("HTTP_REFERER", "home"))
+
+    reason = request.POST.get("reason", "rude")
+    details = request.POST.get("details", "").strip()
+
+    _, created = ReviewReport.objects.get_or_create(
+        review=review,
+        reporter=request.user,
+        defaults={"reason": reason, "details": details},
+    )
+    if created:
+        messages.success(request, "Thank you. This review has been reported for moderation.")
+    else:
+        messages.info(request, "You have already reported this review.")
+
+    return redirect(request.META.get("HTTP_REFERER", "home"))
+
+@login_required
+@require_POST
+def delete_review(request, pk):
+    review = get_object_or_404(Review, pk=pk)
+    if review.user != request.user and not request.user.is_staff:
+        messages.error(request, "You do not have permission to delete this review.")
+        return redirect(request.META.get("HTTP_REFERER", "home"))
+
+    game_pk = review.game.pk
+    review.delete()
+    messages.success(request, "Review deleted.")
+    return redirect(request.META.get("HTTP_REFERER", f"/games/{game_pk}/"))

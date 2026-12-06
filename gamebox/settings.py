@@ -152,3 +152,20 @@ LOGOUT_REDIRECT_URL = 'home'
 
 # RAWG game database API (https://rawg.io/apidocs)
 RAWG_API_KEY = os.environ.get('RAWG_API_KEY', '')
+
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "accounts.context_processors.unread_notifications",
+            ],
+        },
+    },
+]

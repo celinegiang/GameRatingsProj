@@ -1,5 +1,7 @@
 # Create your views here.
 
+from importlib.resources import path
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import Http404, HttpResponse
@@ -8,11 +10,13 @@ from django.views.decorators.http import require_POST
 from django.views.static import serve
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib import messages
-from .models import Follow, Profile, StoredFile
+from .models import ChatMessage, ChatRoom, Follow, MessageReport, Profile, StoredFile
 from games import services as game_services
 from games.models import Rating, Review
 from django.contrib.auth.decorators import login_required
 from .forms import UserUpdateForm, ProfileUpdateForm
+from accounts.models import Notification
+from .models import Block, ChatMessage, ChatRoom, Follow, MessageReport, Notification, Profile, StoredFile
 
 
 def register(request):
@@ -90,7 +94,8 @@ def profile(request):
 
 def media_file(request, path):
     """Serve an uploaded file from the database, or from the media folder for older files."""
-    stored = StoredFile.objects.filter(name=path).first()
+    normalized_path = path.replace("\\", "/")
+    stored = StoredFile.objects.filter(name__in=[path, normalized_path, path.replace("/", "\\")]).first()   
     if stored:
         response = HttpResponse(bytes(stored.content), content_type=stored.content_type)
         response["Cache-Control"] = "public, max-age=86400"
@@ -113,6 +118,9 @@ def user_profile(request, username):
     follows_you = request.user.is_authenticated and Follow.objects.filter(
         follower=person, following=request.user
     ).exists()
+    is_blocked = request.user.is_authenticated and Block.objects.filter(
+        blocker=request.user, blocked=person
+    ).exists()
 
     reviews = game_services.with_review_stats(
         Review.objects.filter(user=person).select_related("game"), request.user
@@ -126,6 +134,7 @@ def user_profile(request, username):
         "follows_you": follows_you,
         "reviews": reviews,
         "num_ratings": Rating.objects.filter(user=person).count(),
+        "is_blocked": is_blocked
     }
     return render(request, "users/user_profile.html", context)
 
@@ -136,6 +145,8 @@ def toggle_follow(request, username):
     person = get_object_or_404(User, username=username)
     if person == request.user:
         messages.error(request, "You can't follow yourself.")
+    elif Block.objects.filter(blocker=request.user, blocked=person).exists() or Block.objects.filter(blocker=person, blocked=request.user).exists():
+        messages.error(request, "You cannot follow this user.")
     else:
         link = Follow.objects.filter(follower=request.user, following=person)
         if link.exists():
@@ -143,8 +154,108 @@ def toggle_follow(request, username):
             messages.success(request, f"You unfollowed {person.username}.")
         else:
             Follow.objects.create(follower=request.user, following=person)
+            Notification.objects.create(
+                recipient=person,
+                actor=request.user,
+                text=f"@{request.user.username} started following you.",
+                link=f"/users/{request.user.username}/",)
             if Follow.objects.filter(follower=person, following=request.user).exists():
+                link=f"/users/{request.user.username}/",
                 messages.success(request, f"You and {person.username} are now friends!")
             else:
                 messages.success(request, f"You are now following {person.username}.")
     return redirect("user_profile", username=person.username)
+
+@login_required
+def inbox(request):
+    rooms = request.user.chat_rooms.order_by("-updated_at")
+    return render(request, "users/inbox.html", {"rooms": rooms})
+
+@login_required
+def start_dm(request, username):
+    other = get_object_or_404(User, username=username)
+    if other == request.user:
+        return redirect("inbox")
+    if Block.objects.filter(blocker=request.user, blocked=other).exists() or Block.objects.filter(blocker=other, blocked=request.user).exists():
+        messages.error(request, "You cannot message this user.")
+        return redirect("user_profile", username=other.username)
+    room = ChatRoom.objects.filter(is_group=False, participants=request.user).filter(participants=other).first()
+    if not room:
+        room = ChatRoom.objects.create(is_group=False)
+        room.participants.add(request.user, other)
+    return redirect("chat_room", room_id=room.id)
+
+@login_required
+def create_group(request):
+    other_users = User.objects.exclude(id=request.user.id)
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        member_ids = request.POST.getlist("members")
+        if name and member_ids:
+            room = ChatRoom.objects.create(name=name, is_group=True)
+            room.participants.add(request.user, *member_ids)
+            return redirect("chat_room", room_id=room.id)
+    return render(request, "users/create_group.html", {"other_users": other_users})
+
+@login_required
+def chat_room(request, room_id):
+    room = get_object_or_404(ChatRoom, id=room_id, participants=request.user)
+    if request.method == "POST":
+        body = request.POST.get("body", "").strip()
+        if body:
+            ChatMessage.objects.create(room=room, sender=request.user, body=body)
+            room.save()
+            for member in room.participants.exclude(id=request.user.id):
+                Notification.objects.create(
+                    recipient=member,
+                    actor=request.user,
+                    text=f"@{request.user.username} sent a message: {body[:40]}",
+                    link=f"/messages/room/{room.id}/",)
+        return redirect("chat_room", room_id=room.id)
+    return render(request, "users/chat_room.html", {"room": room})
+
+@login_required
+@require_POST
+def report_message(request, message_id):
+    msg = get_object_or_404(ChatMessage, id=message_id, room__participants=request.user)
+    if msg.sender == request.user:
+        messages.error(request, "You cannot report your own message.")
+        return redirect("chat_room", room_id=msg.room.id)
+
+    reason = request.POST.get("reason", "rude")
+    _, created = MessageReport.objects.get_or_create(
+        message=msg,
+        reporter=request.user,
+        defaults={"reason": reason},
+    )
+    if created:
+        messages.success(request, "Message reported for moderation.")
+    else:
+        messages.info(request, "You already reported this message.")
+
+    return redirect("chat_room", room_id=msg.room.id)
+
+@login_required
+def notifications_list(request):
+    notes = list(request.user.notifications.all()[:30])
+    request.user.notifications.filter(is_read=False).update(is_read=True)
+    return render(request, "users/notifications.html", {"notifications": notes})
+@login_required
+@require_POST
+def toggle_block(request, username):
+    person = get_object_or_404(User, username=username)
+    if person == request.user:
+        messages.error(request, "You cannot block yourself.")
+        return redirect("user_profile", username=person.username)
+
+    link = Block.objects.filter(blocker=request.user, blocked=person)
+    if link.exists():
+        link.delete()
+        messages.success(request, f"You unblocked @{person.username}.")
+    else:
+        Block.objects.create(blocker=request.user, blocked=person)
+        Follow.objects.filter(follower=request.user, following=person).delete()
+        Follow.objects.filter(follower=person, following=request.user).delete()
+        messages.success(request, f"You blocked @{person.username}.")
+    return redirect("user_profile", username=person.username)
+

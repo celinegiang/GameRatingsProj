@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Messages{% endblock %}
+{% block wrapper_class %}page-narrow{% endblock %}
+
+{% block content %}
+    <h1 class="page-title" style="margin-bottom:4px;">Messages</h1>
+    <p class="muted" style="margin-top:0;">Chat one-on-one with other players or create group chats to talk games and plan sessions.</p>
+    <p><a class="btn" href="{% url 'create_group' %}">+ New Group</a></p>
+    <section class="panel">
+        {% for room in rooms %}
+            <div style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+                <a href="{% url 'chat_room' room.id %}" class="text-link">
+                    {% if room.is_group %}
+                        <strong>{{ room.name }}</strong>
+                    {% else %}
+                        {% for member in room.participants.all %}
+                            {% if member != user %}<strong>@{{ member.username }}</strong>{% endif %}
+                        {% endfor %}
+                    {% endif %}
+                </a>
+                {% if room.messages.last %}
+                    <p class="muted" style="margin:4px 0 0;">{{ room.messages.last.body|truncatechars:60 }}</p>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p class="muted">No messages yet. Go to someone's profile and click Message.</p>
+        {% endfor %}
+    </section>
+{% endblock %}

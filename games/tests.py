@@ -7,6 +7,9 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Game, Rating, Review
+from accounts.models import Block, Notification
+from . import services
+from .models import Game, Review, ReviewReply, ReviewReport
 
 FAKE_PAGE = {
     "next": None,
@@ -212,3 +215,43 @@ class SearchAndFeedTests(TestCase):
     def test_login_goes_to_feed(self):
         response = self.client.post(reverse("login"), {"username": "celine", "password": "pass-Word-123"})
         self.assertRedirects(response, reverse("feed"))
+
+class ReviewModerationAndBlockFilterTests(TestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user(username="alice", password="password123")
+        self.bob = User.objects.create_user(username="bob", password="password123")
+        self.game = Game.objects.create(title="Elden Ring")
+        self.review = Review.objects.create(user=self.bob, game=self.game, body="Great game!")
+
+    def test_report_review(self):
+        self.client.login(username="alice", password="password123")
+        self.client.post(
+            reverse("report_review", args=[self.review.pk]),
+            {"reason": "rude", "details": "Offensive remark"},
+        )
+        self.assertTrue(ReviewReport.objects.filter(review=self.review, reporter=self.alice).exists())
+
+    def test_reply_creates_notification(self):
+        self.client.login(username="alice", password="password123")
+        self.client.post(
+            reverse("reply_to_review", args=[self.review.pk]),
+            {"body": "Totally agree!"},
+        )
+        self.assertTrue(
+            Notification.objects.filter(recipient=self.bob, actor=self.alice).exists()
+        )
+
+    def test_blocked_user_reviews_and_replies_are_hidden(self):
+        alice_review = Review.objects.create(user=self.alice, game=self.game, body="Loved it")
+        ReviewReply.objects.create(user=self.bob, review=alice_review, body="Bob reply")
+
+        Block.objects.create(blocker=self.alice, blocked=self.bob)
+
+        visible_reviews = list(services.with_review_stats(Review.objects.all(), self.alice))
+        self.assertEqual(visible_reviews, [alice_review])
+        self.assertEqual(visible_reviews[0].reply_count, 0)
+
+    def test_author_can_delete_own_review(self):
+        self.client.login(username="bob", password="password123")
+        self.client.post(reverse("delete_review", args=[self.review.pk]))
+        self.assertFalse(Review.objects.filter(pk=self.review.pk).exists())

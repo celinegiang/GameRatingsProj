@@ -77,7 +77,8 @@ Gaming Diary is a website like Letterboxd, but for video games: people browse a 
 2. Let users sign up, log in, rate games from 1 to 5, and write short reviews.
 3. Show ratings and recent reviews so people can see what others think.
 4. Let users follow each other, react to and reply to reviews, and see their friends' activity.
-5. Deliver one integrated, documented site that runs from a clean clone and is live online.
+5. Allow users to connect and communicate with each other.
+6. Deliver one integrated, documented site that runs from a clean clone and is live online.
 
 ### Roles
 
@@ -114,7 +115,7 @@ Initiative: Gaming Diary, a Letterboxd for video games
 ├── Epic C: Ratings and reviews (Celine + Stephanie)
 ├── Epic D: Front end (Katia)
 ├── Epic E: Project and delivery (whole team)
-└── Epic F: Social features (Celine)
+└── Epic F: Social features (Celine + Stephanie)
 ```
 
 **Roles in our stories**
@@ -162,8 +163,9 @@ Initiative: Gaming Diary, a Letterboxd for video games
 | C3 | As a visitor, I want to see average ratings on the game list and game page, so that I can tell which games are well liked. | 2 | Celine + Stephanie | Done |
 | C4 | As a visitor, I want to see the most recent reviews on the home page, so that I can see what people are talking about. | 2 | Whole team | Done |
 | C5 | As a user, I want a clickable star control for rating, so that rating feels quick and easy. | 4 | Stephanie | Done |
-| C6 | As a user, I want to delete my own rating, review or reply, so that I can remove something I posted by mistake. | 7 | Stephanie | Planned (editing already works by rating again) |
-| C7 | As a user, I want to report a review, so that rude or spam reviews can be removed. | 7 | Stephanie | Planned |
+| C6 | As a user, I want to delete my own rating, review or reply, so that I can remove something I posted by mistake. | 5 | Stephanie | Done (editing already works by rating again) |
+| C7 | As a user, I want to report a review, so that rude or spam reviews can be removed. | 6 | Stephanie | Done 
+| C8 | As a admin, I need to be able to moderate reviews and messages when user reports it. | 7 | Stephanie | Done
 
 **Epic D: Front end**
 
@@ -196,8 +198,9 @@ Initiative: Gaming Diary, a Letterboxd for video games
 | F5 | As a user, I want to like or dislike reviews, so that I can show which reviews I agree with. | 5 | Celine | Done |
 | F6 | As a user, I want to reply to reviews, so that I can talk about a game with other players. | 5 | Celine | Done |
 | F7 | As a visitor, I want to see profile pictures next to reviews and replies, so that I can tell who wrote them at a glance. | 5 | Celine | Done |
-| F8 | As a user, I want notifications when someone follows me or replies to my review, so that I don't miss it. | 7 | Stephanie | Planned |
-| F9 | As a user, I want to block another player, so that I don't see their reviews or replies. | 7 | Stephanie | Planned |
+| F8 | As a user, I want to have option to direct message other players or create groups to chat with others. | 5 | Stephanie | Done
+| F9 | As a user, I want notifications when someone follows me or replies to my review, so that I don't miss it. | 7 | Stephanie | Done |
+| F10 | As a user, I want to block another player, so that I don't see their reviews or replies. | 7 | Stephanie | Done |
 
 ## How to run it
 
@@ -257,13 +260,18 @@ To run the tests: `python manage.py test`
 | `/search/?q=` | `search` | Search games and players | Database |
 | `/users/<username>/` | `user_profile` | A player's public profile: picture, bio, followers, following, friends, reviews and a follow button | Backend |
 | `/profile/` | `profile` | Edit your own username, email, bio and profile picture | Backend |
+| `/messages/` | `inbox` | Direct message and group chat inbox listing active conversations | Backend |
+| `/messages/new-group/` | `create_group` | Form to name a new group chat and invite members | Backend |
+| `/messages/dm/<username>/` | `start_dm` | Finds or creates a 1-on-1 chat room with a player and redirects to it | Backend |
+| `/messages/room/<id>/` | `chat_room` | Direct message or group chat thread to read, send, and report messages | Backend |
+| `/notifications/` | `notifications` | In-app notifications feed for new followers, messages, and review replies (with navbar unread count) | Backend |
 | `/about/` | `about` | About the site and the team | Front end |
 | `/games/` | `game_list` | The game catalog with search, filters, sorting and average ratings | Database |
-| `/games/<id>/` | `game_detail` | One game: cover, description, rating form, and reviews with likes, dislikes and replies | Database + backend |
+| `/games/<id>/` | `game_detail` | One game: cover, description, rating form, and reviews with likes, dislikes and replies, report, and delete buttons | Database + backend |
 | `/accounts/signup/` | `signup` | Create an account | Backend |
 | `/accounts/login/` | `login` | Log in (opens your feed afterwards) | Backend |
 | `/accounts/logout/` | `logout` | Log out (POST) | Backend |
-| `/admin/` | | Admin dashboard for adding and editing data | Database |
+| `/admin/` | | Admin dashboard for adding and editing and moderating reported reviews and messages | Database |
 
 Search, filters and sorting use URL parameters on `/games/`, for example `/games/?q=hades&genre=RPG&platform=PC&year=2020&sort=rating`:
 `q` (title search), `genre`, `platform`, `year`, and `sort` (`title`, `-title`, `rating`, `-rating`, `most_rated`, `newest`, `oldest`).
@@ -277,6 +285,10 @@ One Django project (`gamebox`) with two apps (`games` and `accounts`). Everyone 
 - **Ratings and reviews** live in `games/models.py` (`Rating`, `Review`), not in `accounts`, because they belong to a game.
 - **The rating rules** live in `games/services.py`. To save a rating, call `services.set_rating(user, game, score, review_text)`. To show average ratings, wrap a game queryset in `services.with_rating_stats(games)`, which adds `avg_rating` and `num_ratings`. Please don't re-implement these in views.
 - **Social features:** `Follow` (in `accounts/models.py`) links a follower to the person they follow, and two people who follow each other are friends. `ReviewReaction` (like or dislike) and `ReviewReply` live in `games/models.py`. To show reviews with their counts, wrap them in `services.with_review_stats(reviews, request.user)`, which adds `likes`, `dislikes`, `reply_count` and `my_reaction`. `services.react(...)` and `services.add_reply(...)` save reactions and replies, and `services.activity_feed(user)` builds the feed.
+- `Block` (in `accounts/models.py`) lets a user block another user, removing mutual follows, preventing direct messages, and hiding the blocked user's reviews and replies (`Block.hidden_user_ids(user)`).
+- `ChatRoom`, `ChatMessage` and `MessageReport` (in `accounts/models.py`) power one-on-one direct messages, group chats, and message reporting.
+- `Notification` (in `accounts/models.py`) tracks alerts for new followers, chat messages, and review replies, with `unread_count` and `hidden_user_ids` injected across all templates by `accounts/context_processors.py`.
+- `ReviewReaction` (like or dislike), `ReviewReply` and `ReviewReport` live in `games/models.py`. To show reviews with their counts (and exclude blocked users), wrap them in `services.with_review_stats(reviews, request.user)`, which adds `likes`, `dislikes`, `reply_count` and `my_reaction`. `services.react(...)` and `services.add_reply(...)` save reactions and replies, and `services.activity_feed(user)` builds the feed.
 - **Profile pictures** are saved in the database (`StoredFile`, through `accounts/storage.py`) instead of on disk, so they survive redeploys on Render. Large pictures are shrunk to 512 pixels.
 - **Template variables:**
   - `home.html`: `popular_games` (with `avg_rating`, `num_ratings`), `recent_reviews` (with review stats)
@@ -354,6 +366,14 @@ games/
 - **Profiles:** the `Profile` model with a bio and profile picture, and the profile editing page at `/profile/`.
 - **Star rating:** the clickable 1-5 star control on the game page.
 - **Templates:** the original login, signup and profile templates.
+- **Direct Messaging & Group Chats:** a dedicated `/messages/` inbox, one-on-one direct messaging (`start_dm`), and multi-user group chats (`create_group`) with real-time conversation threads (`/messages/room/<id>/`).
+-**Notifications System:** an in-app notifications feed (`/notifications/`) with a live navbar unread counter (`unread_count`) alerting users to new followers, direct/group messages, and review replies.
+-**User Blocking:** the ability to block or unblock users from their public profile, automatically severing mutual follows, disabling direct messages, and hiding blocked users' reviews and replies.
+-**Content Moderation & Review Deletion:** Added reporting tools for reviews (`ReviewReport`) and chat messages (`MessageReport`) with one-click moderation actions in Django Admin, plus review deletion for authors and staff.
+
+**Social features**
+- Profiles display message feature, supports direct messaging, create groups in messages tab, recieve notification for replies to reviews, groups chats or direct messages, allow users to report others for spam, rude comments, etc, allow users to block others
+
 
 ### Katia: Front end
 

@@ -45,6 +45,13 @@ def recent_reviews(limit=10):
 def with_review_stats(reviews, user=None):
     """Add .likes, .dislikes, .reply_count and .my_reaction (1, -1 or None) to a Review queryset,
     and preload each review's replies with their authors."""
+    from accounts.models import Block
+    hidden_ids = Block.hidden_user_ids(user)
+    replies_qs = ReviewReply.objects.select_related("user__profile")
+    if hidden_ids:
+        reviews = reviews.exclude(user_id__in=hidden_ids)
+        replies_qs = replies_qs.exclude(user_id__in=hidden_ids)
+
     reviews = reviews.select_related("user__profile", "game", "rating").annotate(
         likes=Count("reactions", filter=Q(reactions__value=ReviewReaction.LIKE), distinct=True),
         dislikes=Count("reactions", filter=Q(reactions__value=ReviewReaction.DISLIKE), distinct=True),
