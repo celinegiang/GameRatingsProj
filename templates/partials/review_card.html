@@ -31,6 +31,22 @@
         {% if not show_replies %}
             <a class="react-count" href="{% url 'game_detail' review.game.pk %}#review-{{ review.pk }}">&#128172; {{ review.reply_count|default:0 }} repl{{ review.reply_count|default:0|pluralize:"y,ies" }}</a>
         {% endif %}
+        {% if user.is_authenticated and user != review.user %}
+    <details style="display:inline-block; margin-left:8px;">
+     <summary class="react-btn" style="cursor:pointer;">Report</summary>
+        <form method="post" action="{% url 'report_review' review.pk %}" style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+            {% csrf_token %}
+            <select name="reason" required>
+                <option value="spam">Spam</option>
+                <option value="rude">Rude / Offensive</option>
+                <option value="spoiler">Unmarked Spoilers</option>
+                <option value="other">Other</option>
+            </select>
+            <input type="text" name="details" placeholder="Optional note..." maxlength="300">
+            <button type="submit" class="btn">Submit Report</button>
+        </form>
+    </details>
+{% endif %}
     </div>
 
     {% if show_replies %}

@@ -356,7 +356,7 @@ games/
 - **Templates:** the original login, signup and profile templates.
 
 **Social features**
-- Profile display message feature, supports direct messaging,
+- Profile display message feature, supports direct messaging, create groups in messages,
 
 
 ### Katia: Front end

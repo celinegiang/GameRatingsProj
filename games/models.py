@@ -136,3 +136,30 @@ class ReviewReply(models.Model):
 
     def __str__(self):
         return f"{self.user} replied to {self.review}"
+
+class ReviewReport(models.Model):
+    """A user report flagging a review for spam or rude remarks."""
+
+    REASON_CHOICES = [
+        ("spam", "Spam or advertising"),
+        ("rude", "Rude, abusive, or offensive remarks"),
+        ("spoiler", "Unmarked spoilers"),
+        ("other", "Other"),
+    ]
+
+    review = models.ForeignKey(Review, on_delete=models.CASCADE, related_name="reports")
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="review_reports"
+    )
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES)
+    details = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["review", "reporter"], name="one_report_per_user_per_review")
+        ]
+
+    def __str__(self):
+        return f"{self.reporter} reported {self.review} ({self.get_reason_display()})"

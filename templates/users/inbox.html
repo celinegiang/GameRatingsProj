@@ -4,7 +4,8 @@
 {% block wrapper_class %}page-narrow{% endblock %}
 
 {% block content %}
-    <h1 class="page-title">Messages</h1>
+    <h1 class="page-title" style="margin-bottom:4px;">Messages</h1>
+    <p class="muted" style="margin-top:0;">Chat one-on-one with other players or create group chats to talk games and plan sessions.</p>
     <p><a class="btn" href="{% url 'create_group' %}">+ New Group</a></p>
     <section class="panel">
         {% for room in rooms %}
