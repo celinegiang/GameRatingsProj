@@ -5,6 +5,7 @@
 
 {% block content %}
     <h1 class="page-title">Messages</h1>
+    <p><a class="btn" href="{% url 'create_group' %}">+ New Group</a></p>
     <section class="panel">
         {% for room in rooms %}
             <div style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">

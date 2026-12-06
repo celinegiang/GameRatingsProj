@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}New Group{% endblock %}
+{% block wrapper_class %}page-narrow{% endblock %}
+
+{% block content %}
+    <p><a class="text-link" href="{% url 'inbox' %}">&larr; Back to Messages</a></p>
+    <section class="panel">
+        <h1 class="page-title">Create Group Chat</h1>
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            <input type="text" name="name" placeholder="Group name" required>
+            {% for u in other_users %}
+                <label style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" name="members" value="{{ u.id }}">
+                    <span>@{{ u.username }}</span>
+                </label>
+            {% endfor %}
+            <button type="submit" class="btn">Create Group</button>
+        </form>
+    </section>
+{% endblock %}

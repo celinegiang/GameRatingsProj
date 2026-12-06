@@ -355,6 +355,10 @@ games/
 - **Star rating:** the clickable 1-5 star control on the game page.
 - **Templates:** the original login, signup and profile templates.
 
+**Social features**
+- Profile display message feature, supports direct messaging,
+
+
 ### Katia: Front end
 
 - **Landing page:** the hero section, gallery row, banner and three feature cards, in a dark purple theme.

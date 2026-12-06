@@ -169,6 +169,18 @@ def start_dm(request, username):
     return redirect("chat_room", room_id=room.id)
 
 @login_required
+def create_group(request):
+    other_users = User.objects.exclude(id=request.user.id)
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        member_ids = request.POST.getlist("members")
+        if name and member_ids:
+            room = ChatRoom.objects.create(name=name, is_group=True)
+            room.participants.add(request.user, *member_ids)
+            return redirect("chat_room", room_id=room.id)
+    return render(request, "users/create_group.html", {"other_users": other_users})
+
+@login_required
 def chat_room(request, room_id):
     room = get_object_or_404(ChatRoom, id=room_id, participants=request.user)
     if request.method == "POST":
