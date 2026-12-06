@@ -357,7 +357,7 @@ games/
 - **Templates:** the original login, signup and profile templates.
 
 **Social features**
-- Profile display message feature, supports direct messaging, create groups in messages, recieve notification for replies to reviews, groups chats or direct messages, allow users to report others for spam, rude comments, etc, allow users to block others
+- Profiles display message feature, supports direct messaging, create groups in messages tab, recieve notification for replies to reviews, groups chats or direct messages, allow users to report others for spam, rude comments, etc, allow users to block others
 
 
 ### Katia: Front end

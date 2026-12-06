@@ -25,6 +25,7 @@ urlpatterns = [
     path("accounts/signup/", accounts_views.register, name="signup"),
     path("", include("games.urls")),
     path("", include('accounts.urls')),
+    path("users/<str:username>/block/", accounts_views.toggle_block, name="toggle_block"),
 ]
 
 # Serve uploaded profile pictures from the database (also on Render, where DEBUG is off).

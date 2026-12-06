@@ -16,6 +16,7 @@ from games.models import Rating, Review
 from django.contrib.auth.decorators import login_required
 from .forms import UserUpdateForm, ProfileUpdateForm
 from accounts.models import Notification
+from .models import Block, ChatMessage, ChatRoom, Follow, MessageReport, Notification, Profile, StoredFile
 
 
 def register(request):
@@ -117,6 +118,9 @@ def user_profile(request, username):
     follows_you = request.user.is_authenticated and Follow.objects.filter(
         follower=person, following=request.user
     ).exists()
+    is_blocked = request.user.is_authenticated and Block.objects.filter(
+        blocker=request.user, blocked=person
+    ).exists()
 
     reviews = game_services.with_review_stats(
         Review.objects.filter(user=person).select_related("game"), request.user
@@ -130,6 +134,7 @@ def user_profile(request, username):
         "follows_you": follows_you,
         "reviews": reviews,
         "num_ratings": Rating.objects.filter(user=person).count(),
+        "is_blocked": is_blocked
     }
     return render(request, "users/user_profile.html", context)
 
@@ -140,6 +145,8 @@ def toggle_follow(request, username):
     person = get_object_or_404(User, username=username)
     if person == request.user:
         messages.error(request, "You can't follow yourself.")
+    elif Block.objects.filter(blocker=request.user, blocked=person).exists() or Block.objects.filter(blocker=person, blocked=request.user).exists():
+        messages.error(request, "You cannot follow this user.")
     else:
         link = Follow.objects.filter(follower=request.user, following=person)
         if link.exists():
@@ -169,6 +176,9 @@ def start_dm(request, username):
     other = get_object_or_404(User, username=username)
     if other == request.user:
         return redirect("inbox")
+    if Block.objects.filter(blocker=request.user, blocked=other).exists() or Block.objects.filter(blocker=other, blocked=request.user).exists():
+        messages.error(request, "You cannot message this user.")
+        return redirect("user_profile", username=other.username)
     room = ChatRoom.objects.filter(is_group=False, participants=request.user).filter(participants=other).first()
     if not room:
         room = ChatRoom.objects.create(is_group=False)
@@ -230,4 +240,22 @@ def notifications_list(request):
     notes = list(request.user.notifications.all()[:30])
     request.user.notifications.filter(is_read=False).update(is_read=True)
     return render(request, "users/notifications.html", {"notifications": notes})
+@login_required
+@require_POST
+def toggle_block(request, username):
+    person = get_object_or_404(User, username=username)
+    if person == request.user:
+        messages.error(request, "You cannot block yourself.")
+        return redirect("user_profile", username=person.username)
+
+    link = Block.objects.filter(blocker=request.user, blocked=person)
+    if link.exists():
+        link.delete()
+        messages.success(request, f"You unblocked @{person.username}.")
+    else:
+        Block.objects.create(blocker=request.user, blocked=person)
+        Follow.objects.filter(follower=request.user, following=person).delete()
+        Follow.objects.filter(follower=person, following=request.user).delete()
+        messages.success(request, f"You blocked @{person.username}.")
+    return redirect("user_profile", username=person.username)
 

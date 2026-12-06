@@ -94,3 +94,24 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"To {self.recipient}: {self.text}"
+
+class Block(models.Model):
+    blocker = models.ForeignKey(User, on_delete=models.CASCADE, related_name="blocking_links")
+    blocked = models.ForeignKey(User, on_delete=models.CASCADE, related_name="blocked_by_links")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["blocker", "blocked"], name="unique_block")
+        ]
+
+    def __str__(self):
+        return f"{self.blocker} blocked {self.blocked}"
+
+    @staticmethod
+    def hidden_user_ids(user):
+        if not user or not user.is_authenticated:
+            return []
+        blocked_by_me = Block.objects.filter(blocker=user).values_list("blocked_id", flat=True)
+        blocked_me = Block.objects.filter(blocked=user).values_list("blocker_id", flat=True)
+        return list(set(blocked_by_me) | set(blocked_me))
