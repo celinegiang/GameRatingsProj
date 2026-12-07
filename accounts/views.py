@@ -241,9 +241,30 @@ def report_message(request, message_id):
 
 @login_required
 def notifications_list(request):
-    notes = list(request.user.notifications.all()[:30])
+    notes = request.user.notifications.all()[:30]
+    unread_count = request.user.notifications.filter(is_read=False).count()
+    return render(
+        request,
+        "users/notifications.html",
+        {"notifications": notes, "unread_count": unread_count},
+    )
+
+@login_required
+def read_notification(request, notif_id):
+    notif = get_object_or_404(Notification, id=notif_id, recipient=request.user)
+    if not notif.is_read:
+        notif.is_read = True
+        notif.save(update_fields=["is_read"])
+    if request.GET.get("stay"):
+        return redirect("notifications")
+    return redirect(notif.link or "notifications")
+
+
+@login_required
+@require_POST
+def mark_all_notifications_read(request):
     request.user.notifications.filter(is_read=False).update(is_read=True)
-    return render(request, "users/notifications.html", {"notifications": notes})
+    return redirect("notifications")
 
 @login_required
 @require_POST

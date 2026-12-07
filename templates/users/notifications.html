@@ -4,14 +4,32 @@
 {% block wrapper_class %}page-narrow{% endblock %}
 
 {% block content %}
-    <h1 class="page-title">Notifications</h1>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <h1 class="page-title">Notifications</h1>
+        {% if unread_count %}
+            <form method="post" action="{% url 'mark_all_notifications_read' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost">Mark all as read</button>
+            </form>
+        {% endif %}
+    </div>
+
     <section class="panel list-rows">
         {% for n in notifications %}
             <div class="list-row">
-                <a href="{{ n.link }}" class="text-link">
-                    {% if not n.is_read %}<strong>{{ n.text }}</strong>{% else %}{{ n.text }}{% endif %}
+                <a href="{% url 'read_notification' n.id %}" class="text-link">
+                    {% if not n.is_read %}
+                    <strong>{{ n.text }}</strong>
+                    {% else %}
+                        <span class="muted">{{ n.text }}</span>
+                    {% endif %}
                 </a>
-                <div class="list-row-meta">{{ n.created_at|timesince }} ago</div>
+                <div class="list-row-meta">
+                    <span>{{ n.created_at|timesince }} ago</span>
+                    {% if not n.is_read %}
+                        &middot; <a href="{% url 'read_notification' n.id %}?stay=1" class="text-link">Mark read</a>
+                    {% endif %}
+                </div>
             </div>
         {% empty %}
             <p class="muted">No notifications yet.</p>
