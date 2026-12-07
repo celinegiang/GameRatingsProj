@@ -43,8 +43,8 @@
         <a class="text-link" href="{% url 'game_list' %}">Clear</a>
     </form>
 
-    <section>
-        <p class="muted" style="margin-bottom:16px">{{ games|length }} game{{ games|length|pluralize }} found</p>
+    <section class="stack">
+        <p class="small muted">{{ games|length }} game{{ games|length|pluralize }} found</p>
         <div class="games-grid">
             {% for game in games %}
                 {% include "partials/game_card.html" %}

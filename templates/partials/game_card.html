@@ -1,15 +1,24 @@
-<a class="card game-card" href="{% url 'game_detail' game.pk %}">
-    <div class="game-cover{% if forloop.counter|divisibleby:3 %} alt-2{% elif forloop.counter|divisibleby:2 %} alt-1{% endif %}">
-        {% if game.cover_url %}<img src="{{ game.cover_url }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ game.title|first }}</span>{% endif %}
+<a class="game-card" href="{% url 'game_detail' game.pk %}" style="--hue: {{ game.pk }}">
+    <div class="game-cover">
+        {% if game.cover_url %}
+            <img src="{{ game.cover_url }}" alt="" loading="lazy" decoding="async" width="300" height="400">
+        {% else %}
+            <span class="cover-art{% if game.title|length > 34 %} cover-xlong{% elif game.title|length > 22 %} cover-long{% endif %}" aria-hidden="true">
+                <span class="cover-year">{{ game.release_year|default:"" }}</span>
+                <span class="cover-title">{{ game.title }}</span>
+                <span class="cover-dev">{{ game.developer|default:"" }}</span>
+            </span>
+        {% endif %}
+        {% if game.avg_rating %}<span class="cover-badge" aria-hidden="true">&#9733; {{ game.avg_rating|floatformat:1 }}</span>{% endif %}
     </div>
     <div class="game-info">
         <h3 class="game-title">{{ game.title }}</h3>
-        <p class="game-meta">{% if game.release_year %}{{ game.release_year }}{% endif %}{% if game.developer %}{% if game.release_year %} &middot; {% endif %}{{ game.developer }}{% endif %}</p>
-        <div class="tags">{% for genre in game.genres.all|slice:":3" %}<span class="tag">{{ genre.name }}</span>{% endfor %}</div>
+        <p class="game-meta">{% if game.release_year %}{{ game.release_year }}{% endif %}{% for genre in game.genres.all|slice:":2" %}{% if forloop.first and game.release_year %} &middot; {% elif not forloop.first %}, {% endif %}{{ genre.name }}{% endfor %}</p>
         {% if game.avg_rating %}
-            <p class="stars">&#9733; {{ game.avg_rating|floatformat:1 }} <span class="game-meta">({{ game.num_ratings }} rating{{ game.num_ratings|pluralize }})</span></p>
+            <p class="sr-only">Rated {{ game.avg_rating|floatformat:1 }} out of 5 from {{ game.num_ratings }} rating{{ game.num_ratings|pluralize }}</p>
+            <p class="game-rating" aria-hidden="true">{{ game.num_ratings }} rating{{ game.num_ratings|pluralize }}</p>
         {% else %}
-            <p class="no-rating">No ratings yet</p>
+            <p class="game-rating">No ratings yet</p>
         {% endif %}
     </div>
 </a>

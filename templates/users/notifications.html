@@ -5,13 +5,13 @@
 
 {% block content %}
     <h1 class="page-title">Notifications</h1>
-    <section class="panel">
+    <section class="panel list-rows">
         {% for n in notifications %}
-            <div style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div class="list-row">
                 <a href="{{ n.link }}" class="text-link">
                     {% if not n.is_read %}<strong>{{ n.text }}</strong>{% else %}{{ n.text }}{% endif %}
                 </a>
-                <div class="muted" style="font-size:0.8rem;">{{ n.created_at|timesince }} ago</div>
+                <div class="list-row-meta">{{ n.created_at|timesince }} ago</div>
             </div>
         {% empty %}
             <p class="muted">No notifications yet.</p>

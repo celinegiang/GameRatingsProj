@@ -29,8 +29,9 @@ def home(request):
 
 
 def about(request):
-    """About page with the team."""
-    return render(request, "about.html")
+    """About page with the team and a strip of covers from the catalog."""
+    cover_games = Game.objects.exclude(cover_url="").order_by("title")[:8]
+    return render(request, "about.html", {"cover_games": cover_games})
 
 # Sort choices for the game list: URL value -> (label, ordering)
 SORT_OPTIONS = {

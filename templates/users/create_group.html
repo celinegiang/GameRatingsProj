@@ -11,7 +11,7 @@
             {% csrf_token %}
             <input type="text" name="name" placeholder="Group name" required>
             {% for u in other_users %}
-                <label style="display:flex; align-items:center; gap:8px;">
+                <label class="check-row">
                     <input type="checkbox" name="members" value="{{ u.id }}">
                     <span>@{{ u.username }}</span>
                 </label>
