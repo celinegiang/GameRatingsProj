@@ -179,7 +179,7 @@ Initiative: Gaming Diary, a Letterboxd for video games
 | C6 | As a user, I want to delete my own review, so that I can remove something I posted by mistake. | 7 | Stephanie | Done (editing works by rating again) |
 | C7 | As a user, I want to report a review, so that rude or spam reviews can be removed. | 7 | Stephanie | Done |
 | C8 | As an admin, I want to see reported reviews and messages and remove them, so that the site stays friendly. | 7 | Stephanie | Done |
-| C9 | As a user, I want to delete my own ratings and replies, so that I can take back anything I posted. | 8 | Stephanie | Planned |
+| C9 | As a user, I want to delete my own ratings and replies, so that I can take back anything I posted. | 8 | Stephanie | Done |
 
 **Epic D: Front end**
 
