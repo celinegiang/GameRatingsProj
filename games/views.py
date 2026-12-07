@@ -11,7 +11,7 @@ from accounts.models import Notification
 
 from . import services
 from .forms import RatingForm
-from .models import Game, Genre, Platform, Review
+from .models import Game, Genre, Platform, Review, ReviewReply
 
 def home(request):
     """Homepage: popular games and the most recent reviews."""
@@ -243,3 +243,17 @@ def delete_review(request, pk):
     review.delete()
     messages.success(request, "Review deleted.")
     return _back(request, game_url)
+
+@login_required
+@require_POST
+def delete_reply(request, pk):
+    reply = get_object_or_404(ReviewReply, pk=pk)
+    if reply.user != request.user and not request.user.is_staff:
+        messages.error(request, "You do not have permission to delete this reply.")
+        return _back(request, reply.review.game.get_absolute_url())
+
+    game_url = f"{reply.review.game.get_absolute_url()}#review-{reply.review.pk}"
+    reply.delete()
+    messages.success(request, "Reply deleted.")
+    return _back(request, game_url)
+

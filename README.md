@@ -179,7 +179,7 @@ Initiative: Gaming Diary, a Letterboxd for video games
 | C6 | As a user, I want to delete my own review, so that I can remove something I posted by mistake. | 7 | Stephanie | Done (editing works by rating again) |
 | C7 | As a user, I want to report a review, so that rude or spam reviews can be removed. | 7 | Stephanie | Done |
 | C8 | As an admin, I want to see reported reviews and messages and remove them, so that the site stays friendly. | 7 | Stephanie | Done |
-| C9 | As a user, I want to delete my own ratings and replies, so that I can take back anything I posted. | 8 | Stephanie | Planned |
+| C9 | As a user, I want to delete my own ratings and replies, so that I can take back anything I posted. | 8 | Stephanie | Done |
 
 **Epic D: Front end**
 
@@ -215,7 +215,7 @@ Initiative: Gaming Diary, a Letterboxd for video games
 | F8 | As a user, I want to message other players directly or in group chats, so that I can plan games and talk with friends. | 7 | Stephanie | Done |
 | F9 | As a user, I want notifications when someone follows me, replies to my review or messages me, so that I don't miss it. | 7 | Stephanie | Done |
 | F10 | As a user, I want to block another player, so that I don't see their reviews or replies and they can't message me. | 7 | Stephanie | Done |
-| F11 | As a user, I want to leave a group chat and mark notifications as read one at a time, so that my inbox stays tidy. | 8 | Stephanie | Planned |
+| F11 | As a user, I want to leave a group chat and mark notifications as read one at a time, so that my inbox stays tidy. | 8 | Stephanie | Done |
 
 ## How to run it
 
