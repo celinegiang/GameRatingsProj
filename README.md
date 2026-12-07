@@ -215,7 +215,7 @@ Initiative: Gaming Diary, a Letterboxd for video games
 | F8 | As a user, I want to message other players directly or in group chats, so that I can plan games and talk with friends. | 7 | Stephanie | Done |
 | F9 | As a user, I want notifications when someone follows me, replies to my review or messages me, so that I don't miss it. | 7 | Stephanie | Done |
 | F10 | As a user, I want to block another player, so that I don't see their reviews or replies and they can't message me. | 7 | Stephanie | Done |
-| F11 | As a user, I want to leave a group chat and mark notifications as read one at a time, so that my inbox stays tidy. | 8 | Stephanie | Planned |
+| F11 | As a user, I want to leave a group chat and mark notifications as read one at a time, so that my inbox stays tidy. | 8 | Stephanie | Done |
 
 ## How to run it
 

@@ -45,6 +45,12 @@
                         </form>
                     </details>
                 {% endif %}
+                {% if msg.sender == user or user.is_staff %}
+                    <form method="post" action="{% url 'delete_message' msg.id %}" style="display:inline;" onsubmit="return confirm('Delete this message?');">
+                        {% csrf_token %}
+                        <button type="submit" class="muted" style="background:none; border:none; padding:0; cursor:pointer; font-size:0.8rem;">Delete</button>
+                    </form>
+                {% endif %} 
             </div>
         {% empty %}
             <p class="muted">No messages yet. Say hello.</p>

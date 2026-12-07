@@ -15,5 +15,6 @@ path("notifications/", views.notifications_list, name="notifications"),
 path("notifications/<int:notif_id>/read/", views.read_notification, name="read_notification"),
 path("notifications/read-all/", views.mark_all_notifications_read, name="mark_all_notifications_read"),
 path("messages/room/<int:room_id>/leave/", views.leave_group, name="leave_group"),
+path("messages/message/<int:msg_id>/delete/", views.delete_message, name="delete_message"),
 
 ]

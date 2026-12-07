@@ -67,6 +67,18 @@
                     </a>
                     <span class="reply-date">{{ reply.created_at|timesince }} ago</span>
                     <p>{{ reply.body }}</p>
+                    
+                    {% if user.is_authenticated %}
+                        {% if user == reply.user or user.is_staff %}
+                            <form method="post" action="{% url 'delete_reply' reply.pk %}" style="display:inline;" onsubmit="return confirm('Delete this reply?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}#review-{{ review.pk }}">
+                                <button type="submit" class="react-btn">Delete</button>
+                            </form>
+                        </div>
+                    {% endif %}
+                {% endif %}
+
                 </div>
             {% endfor %}
             {% if user.is_authenticated %}

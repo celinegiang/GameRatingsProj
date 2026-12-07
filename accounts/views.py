@@ -294,3 +294,16 @@ def leave_group(request, room_id):
         room.delete()
     messages.success(request, f"You left {room.name}.")
     return redirect("inbox")
+
+@login_required
+@require_POST
+def delete_message(request, msg_id):
+    msg = get_object_or_404(ChatMessage, id=msg_id, room__participants=request.user)
+    if msg.sender != request.user and not request.user.is_staff:
+        messages.error(request, "You do not have permission to delete this message.")
+        return redirect("chat_room", room_id=msg.room.id)
+
+    room_id = msg.room.id
+    msg.delete()
+    messages.success(request, "Message deleted.")
+    return redirect("chat_room", room_id=room_id)
