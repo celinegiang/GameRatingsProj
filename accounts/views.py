@@ -264,3 +264,12 @@ def toggle_block(request, username):
         messages.success(request, f"You blocked @{person.username}.")
     return redirect("user_profile", username=person.username)
 
+@login_required
+@require_POST
+def leave_group(request, room_id):
+    room = get_object_or_404(ChatRoom, id=room_id, is_group=True, participants=request.user)
+    room.participants.remove(request.user)
+    if room.participants.count() == 0:
+        room.delete()
+    messages.success(request, f"You left {room.name}.")
+    return redirect("inbox")

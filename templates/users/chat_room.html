@@ -16,6 +16,13 @@
                 {% endfor %}
             {% endif %}
         </h1>
+        {% if room.is_group %}
+    <form method="post" action="{% url 'leave_group' room.id %}" style="display:inline;" onsubmit="return confirm('Leave this group?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-ghost">Leave Group</button>
+    </form>
+{% endif %}
+
     </section>
 
     <section class="panel chat-log">
